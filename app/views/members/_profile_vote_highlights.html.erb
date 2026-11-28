@@ -5,7 +5,7 @@
       <% motion = vote.motion %>
       <li>
         <%= tag.time motion.meeting.starts_at.to_date.to_fs(:long), datetime: motion.meeting.starts_at.to_date.iso8601 %>
-        <h3><%= link_to(topic ? topic_page_title(topic) : member_decision_title(motion), member_path(@member, decision: motion.id, anchor: "profile-decision")) %></h3>
+        <h3><%= link_to(topic ? topic_title_case(topic.canonical_name) : member_decision_title(motion), member_path(@member, decision: motion.id, anchor: "profile-decision")) %></h3>
         <p><strong><%= vote.value == "abstain" ? "Abstained" : "Voted #{vote.value}" %></strong> · <%= motion.outcome.humanize %> <%= vote_split(motion).tr("-", "–") %></p>
       </li>
     <% end %>
