@@ -5939,7 +5939,6 @@ th.sortable-header:hover {
   background: var(--color-surface);
 }
 .promise-report h3 { margin: 0; color: var(--color-primary); font-size: var(--font-size-base); }
-.term-assessment-coverage a { display: inline-block; }
 .score-deductions { display: grid; gap: var(--space-1); list-style: none; padding: 0; margin: var(--space-2) 0 0; }
 .score-deductions a { display: inline-grid; grid-template-columns: minmax(4ch, max-content) minmax(0, 1fr); align-items: baseline; gap: var(--space-2); color: var(--color-text); }
 .score-deductions strong { text-align: center; background: var(--color-brick); color: white; font-variant-numeric: tabular-nums; }

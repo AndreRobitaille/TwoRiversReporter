@@ -10,7 +10,7 @@ When the saved sources confirm a member missed every recorded forum and did not 
 
 Count only assessed positions in the promise score. If a proposed judgment
 fails its source or attribution checks, show the candidate’s words under
-**Still to check** and show the number awaiting review beside the score.
+**Still to check** in the promise list, where readers can see the claim and its sources.
 The remaining findings can publish. A verified finding that the public record
 shows no fulfillment still uses the existing scoring rule.
 
