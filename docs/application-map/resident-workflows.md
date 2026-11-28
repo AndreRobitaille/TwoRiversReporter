@@ -371,6 +371,27 @@ the same snapshot. Those future results assume the stored activity stays fixed.
 
 ## RES-10 — Inspect an official's attendance and voting record (P1)
 
+- **Campaign gaps and Council work (RES-09/10/11, November 28, 2026).** The
+  shared profile uses saved campaign source statuses and the member’s
+  service period. When every recorded forum absence and every questionnaire
+  nonresponse is established and there are no promises to assess, the
+  campaign finding explains the 0% before the reader reaches the number.
+  Current-term votes can appear even when the campaign is incomplete. Vote
+  cards link to the member’s full decision and the official source on that
+  decision. Council attendance compares recorded statuses for the same meetings
+  during overlapping service. Approved readers and visitors in open mode
+  see the same sourced view. The existing access gate protects generated
+  reporting in gated mode.
+
+  Local PostgreSQL integration checks exercised the changed resident routes,
+  including a source correction that withdrew the no-promises score on the
+  next request and retained the Council vote. Temporarily treating any
+  campaign participation record as conclusive made the zero-score exclusion
+  assertion fail. Restoring the confirmed-absence rule passed. Chromium
+  opened the campaign sources and a linked decision on Bill LeClair’s
+  profile. It verified the score note and promise list on Bittner, Derby
+  and Dahlke at 320px, and the Bittner sidebar at 1280px.
+
 - **Council work on a phone (November 27, 2026).** From the mobile roster, the
   [resident navigation journey](../../test/system/resident_navigation_journeys_test.rb)
   opens the member profile, finds the vote search immediately and toggles it

@@ -28,11 +28,19 @@
           <h3>Council attendance</h3>
           <% if rows.any? %>
             <% counts = @council_attendance.fetch(:counts) %>
-            <div class="attendance-strip" aria-hidden="true">
-              <% counts.each do |status, count| %>
-                <% if count.positive? %><i data-status="<%= status %>" style="flex-grow: <%= count %>"></i><% end %>
+            <% if @attendance_comparison %>
+              <% @attendance_comparison.zip([ @member.name.split.first, "Other Council members" ]).each do |rate, label| %>
+                <div class="profile-attendance-rate"><span><%= label %></span><strong><%= rate %>%</strong></div>
+                <meter class="profile-attendance-meter" min="0" max="100" value="<%= rate %>" aria-label="<%= label %> Council attendance"><%= rate %>%</meter>
               <% end %>
-            </div>
+              <p class="work-dates">Same meetings with attendance on record.</p>
+            <% else %>
+              <div class="attendance-strip" aria-hidden="true">
+                <% counts.each do |status, count| %>
+                  <% if count.positive? %><i data-status="<%= status %>" style="flex-grow: <%= count %>"></i><% end %>
+                <% end %>
+              </div>
+            <% end %>
             <p><%= recorded_attendance_summary(counts) %></p>
             <p class="work-dates"><%= rows.last.fetch(:meeting).starts_at.to_date.to_fs(:long) %> – <%= rows.first.fetch(:meeting).starts_at.to_date.to_fs(:long) %></p>
           <% else %>

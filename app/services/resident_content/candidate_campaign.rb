@@ -21,7 +21,7 @@ module ResidentContent
         surveys.all? { |e| e.statuses[name] == "Did not answer" }
     end
 
-    def account(previous: nil)
+    def account(previous: nil, brief: false)
       forums, surveys = events.partition(&:forum)
       actions = [
         forum_action("spoke at", forums, "Spoke at forum"),
@@ -31,7 +31,7 @@ module ResidentContent
       ].compact
       surname = name.split.last
       text = "In #{year}, #{surname} #{actions.to_sentence}."
-      return text unless missed_forums_and_surveys?
+      return text if brief || !missed_forums_and_surveys?
 
       opponents = @field.count do |candidate|
         forums.all? { |e| e.statuses[candidate] == "Spoke at forum" } && surveys.all? { |e| e.statuses[candidate] == "Answered" }

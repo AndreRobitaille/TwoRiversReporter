@@ -4,7 +4,7 @@
 
 <article class="member-article election-profile" data-controller="profile-disclosures"
          data-action="hashchange@window->profile-disclosures#reveal">
-  <%= render "profile_header" %>
+  <%= render "profile_header", show_term_dates: true %>
   <%= gated_content do %>
     <% if params[:decision].present? %>
       <section id="profile-decision" class="member-article-section">
@@ -36,31 +36,41 @@
       <% groups = findings.each_with_index.group_by { |item, _index| item.fetch("status") } %>
     <% end %>
     <div class="profile-reading-layout">
-      <section class="member-term-overview" id="campaign-record" aria-labelledby="term-heading">
-        <h2 id="term-heading"><%= profile_term_heading %></h2>
-        <% if report %>
-          <%= render "term_report", report: report, groups: groups, score: score, pace: pace %>
-        <% elsif @campaign_preview.present? %>
-          <p class="member-term-date"><%= @campaign_date.year %> Council campaign</p>
-          <% @campaign_preview.each do |description, statement| %>
-            <p class="member-term-copy"><%= description %> <%= link_to "Source", campaign_member_path(@member, statement: statement.id, anchor: "campaign-statement"), class: "member-term-source" %></p>
+      <div class="profile-main">
+        <section class="member-term-overview" id="campaign-record" aria-labelledby="term-heading">
+          <h2 id="term-heading"><%= @campaign_without_promises ? "#{@campaign_without_promises.year} campaign" : profile_term_heading %></h2>
+          <% if report %>
+            <%= render "term_report", report: report, groups: groups, score: score, pace: pace %>
+          <% elsif @campaign_without_promises %>
+            <div class="campaign-coverage" id="campaign-participation">
+              <p class="campaign-coverage-finding">We found no promises to score in these sources.</p>
+              <p class="campaign-coverage-score"><strong>0%</strong> Campaign promise score</p>
+              <%= render "shared/candidate_campaigns", campaigns: [ @campaign_without_promises ], brief: true %>
+            </div>
+          <% elsif @campaign_preview.present? %>
+            <p class="member-term-date"><%= @campaign_date.year %> Council campaign</p>
+            <% @campaign_preview.each do |description, statement| %>
+              <p class="member-term-copy"><%= description %> <%= link_to "Source", campaign_member_path(@member, statement: statement.id, anchor: "campaign-statement"), class: "member-term-source" %></p>
+            <% end %>
+            <%= link_to "Read the full campaign record", campaign_member_path(@member, anchor: "campaign-record"), class: "profile-campaign-link" %>
+          <% else %>
+            <p>We haven’t published a summary of this member’s last campaign yet.</p>
           <% end %>
-        <% elsif @candidate_campaigns.any? { |campaign| campaign.year == @record_period.selected&.started_on&.year && campaign.missed_forums_and_surveys? } %>
-          <p>These forums and questionnaires provide no campaign position to assess for this term.</p>
-        <% else %>
-          <p>We haven’t published a summary of this member’s last campaign yet.</p>
-        <% end %>
-        <%= render "election_context" %>
-        <% if findings.empty? %>
-          <%= link_to "Read the full campaign record", campaign_member_path(@member, anchor: "campaign-record"), class: "profile-campaign-link" %>
-        <% end %>
-      </section>
-      <%= render "council_work" %>
+          <% if @candidate_campaigns.present? && !@campaign_without_promises %>
+            <div id="campaign-participation">
+              <%= render "shared/candidate_campaigns", campaigns: @candidate_campaigns, show_account: false %>
+            </div>
+          <% end %>
+        </section>
+        <%= render "profile_vote_highlights", votes: @council_highlights if @council_highlights.present? %>
+      </div>
+      <div class="profile-sidebar">
+        <%= render "council_work" %>
+        <%= render "civic_connections" if @civic_connections.present? %>
+        <%= render "campaign_answers", reviews: reviews if reviews.any? %>
+      </div>
       <% if findings.any? %>
-        <%= render "campaign_promises", report: report, groups: groups, pace: pace, score: score, reviews: reviews %>
-      <% end %>
-      <% if reviews.any? %>
-        <%= render "campaign_answers", reviews: reviews %>
+        <%= render "campaign_promises", groups: groups, pace: pace, reviews: reviews %>
       <% end %>
     </div>
   <% end %>

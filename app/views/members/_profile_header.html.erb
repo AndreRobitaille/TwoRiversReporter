@@ -28,6 +28,12 @@
         <p class="portrait-credit">Photo · <%= link_to @portrait.publisher, @portrait.source_url %></p>
       <% end %>
     </div>
+    <% if local_assigns[:show_term_dates] && (period = @record_period.selected) && !@election&.terms_ending&.key?(@election_name) %>
+      <% term_end = period.ended_on || ResidentContent::CouncilElection.scheduled_term_end(@member.name, period) %>
+      <p class="member-term-date">
+        <%= term_end ? "#{period.started_on.strftime('%B %Y')}–#{term_end.strftime('%B %Y')} term" : "Term began #{period.started_on.to_fs(:long)}" %>
+      </p>
+    <% end %>
     <% if @election_council_slug %>
       <%= gated_content do %>
         <p class="member-election-status">

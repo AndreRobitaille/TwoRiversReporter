@@ -1,5 +1,12 @@
 module MembersHelper
   MINUTES_LOCATIONS = YAML.safe_load_file(Rails.root.join("config/council_profile_minutes_locations.yml")).freeze
+  TERM_REPORT_DATE = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? \d{1,2}(?:, \d{4})?\b/
+  PROMISE_GROUP_HEADINGS = {
+    "city_result" => "City delivered the outcome", "city_progress" => "City made progress",
+    "contrary" => "Acted against the promise", "met" => "Followed through", "pursued" => "Worked on it, result still unclear",
+    "blocked" => "Tried and was outvoted", "missed" => "Had a chance to act and didn’t", "fell_short" => "Worked on it without getting the result",
+    "unresolved" => "We can’t tell if the promise was kept", "pending_review" => "Still to check"
+  }.freeze
 
   def forum_clip_link(label, source_url, milliseconds)
     seconds = milliseconds.div(1000)

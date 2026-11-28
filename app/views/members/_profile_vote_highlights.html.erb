@@ -1,0 +1,14 @@
+<section class="profile-vote-highlights" aria-labelledby="profile-vote-highlights-heading">
+  <h2 id="profile-vote-highlights-heading">How <%= @member.name.split.last %> voted on Council</h2>
+  <ul>
+    <% votes.each do |vote, topic| %>
+      <% motion = vote.motion %>
+      <li>
+        <%= tag.time motion.meeting.starts_at.to_date.to_fs(:long), datetime: motion.meeting.starts_at.to_date.iso8601 %>
+        <h3><%= link_to(topic ? topic_page_title(topic) : member_decision_title(motion), member_path(@member, decision: motion.id, anchor: "profile-decision")) %></h3>
+        <p><strong><%= vote.value == "abstain" ? "Abstained" : "Voted #{vote.value}" %></strong> · <%= motion.outcome.humanize %> <%= vote_split(motion).tr("-", "–") %></p>
+      </li>
+    <% end %>
+  </ul>
+  <%= link_to "See all recorded votes", record_member_path(@member, term: @record_period.key, votes: "all"), class: "profile-votes-link" %>
+</section>

@@ -44,6 +44,18 @@ class MembersController < ApplicationController
         @record_period.selected&.period_key == "#{review.fetch("source_record").election_on.year}-election"
       end
       @council_attendance = council_attendance if @record_period.selected
+      if @term_summary&.sentences.blank? && @campaign_preview.blank? && @record_period.selected
+        @campaign_without_promises = @candidate_campaigns.find do |campaign|
+          @record_period.selected.period_key == "#{campaign.year}-election" && campaign.missed_forums_and_surveys?
+        end
+      end
+      if @council_attendance
+        @attendance_comparison = ResidentContent::CouncilAttendance.peer_comparison(@member, @council_attendance)
+        if @term_summary&.sentences.blank?
+          profile = ResidentContent::OfficialProfile.new(@member, council_meeting_ids: @council_attendance.fetch(:meeting_ids))
+          @council_highlights = profile.vote_highlights
+        end
+      end
       return render :election_profile
     end
 

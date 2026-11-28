@@ -4,61 +4,38 @@
      sources.any? && sources.all? { |source| @campaign_source_urls.include?(source.fetch("url")) }
    end %>
 <% if score.total.positive? %>
-  <section class="promise-report" aria-label="Campaign promise results and term pace" data-pace="<%= pace.rating(score) %>">
-    <p class="member-term-copy score-lead"><strong><%= pluralize(score.met, "documented result") %></strong>
-      across <%= pluralize(score.total, "assessed position") %>.<% if score.partial_count.positive? %> <%= pluralize(score.partial_count, "position") %> with partial credit.<% end %> <%= score.open_count %> open.
-      <% if pace.elapsed %><%= pace.elapsed_percent %>% of the term has elapsed.<% end %>
-    </p>
+  <section class="promise-report" aria-label="Campaign promise score and term served" data-pace="<%= pace.rating(score) %>">
+    <h3>Campaign promise score</h3>
+    <p class="member-term-score"><strong><%= score.score %>%</strong></p>
     <div class="promise-meter">
-      <span class="member-term-score"><strong><%= score.score %>/100</strong> promise score</span>
-      <meter min="0" max="100" value="<%= score.score %>" aria-label="Promise score out of 100"><%= score.score %>/100</meter>
+      <meter min="0" max="100" value="<%= score.score %>" aria-label="Campaign promise score"><%= score.score %>%</meter>
     </div>
-    <% if pace.rating(score) %>
+    <% if pace.elapsed %>
       <div class="promise-meter term-clock">
-        <span><%= pace.label(score) %> · <%= pluralize(pace.days_left, "day") %> left</span>
-        <meter min="0" max="100" value="<%= pace.elapsed_percent %>" aria-label="Council term elapsed"><%= pace.elapsed_percent %>%</meter>
+        <span>Term served</span><strong><%= pace.elapsed_percent %>%</strong>
+        <meter min="0" max="100" value="<%= pace.elapsed_percent %>" aria-label="Council term served"><%= pace.elapsed_percent %>%</meter>
       </div>
     <% end %>
-    <% deductions = promise_deductions(groups, score) %>
-    <% if score.net_points.negative? %><p class="member-term-copy">Deductions exceed credit for results so far. The score stops at zero.</p><% end %>
-    <% if deductions.any? %>
-      <ul class="score-deductions" aria-label="Point deductions">
-        <% deductions.each do |points, caption, target| %>
-          <li><%= link_to target, data: { turbo: false } do %>
-            <strong><%= CouncilProfiles::PromiseFollowThrough.format_points(points) %></strong><span><%= caption %></span>
-          <% end %></li>
-        <% end %>
-      </ul>
-    <% end %>
+    <p class="member-term-copy score-lead">Open promises lower the score over time.</p>
+    <%= render "promise_score_method", report: report, pace: pace, score: score, groups: groups %>
   </section>
 <% end %>
 
 <% if (pending = groups["pending_review"]) %>
-  <p class="term-assessment-coverage"><%= score.total %> of <%= report.promise_assessments.size %> campaign positions assessed. <%= link_to "#{pluralize(pending.size, "position")} awaiting review", "#promise-group-pending_review", data: { turbo: false } %>.</p>
+  <p class="term-assessment-coverage"><%= link_to pluralize(pending.size, "promise still to check", "promises still to check"), "#promise-group-pending_review", data: { turbo: false } %>.</p>
 <% end %>
 
 <div class="term-narrative">
   <dl class="term-digest">
     <% { "Ran on" => campaign, "In office" => in_office }.each do |label, passages| %>
       <% next if passages.empty? %>
+      <% cues = label == "In office" ? [ *emphasis, MembersHelper::TERM_REPORT_DATE ] : emphasis %>
       <div>
         <dt><%= label %></dt>
         <dd>
           <% passages.each do |passage| %>
-            <p class="member-term-copy"><%= highlight(h(passage.fetch("text")), emphasis, highlighter: '<strong>\1</strong>') %></p>
+            <p class="member-term-copy"><%= highlight(h(passage.fetch("text")), cues, highlighter: '<strong>\1</strong>') %></p>
           <% end %>
-        </dd>
-      </div>
-    <% end %>
-    <% if groups["missed"] %>
-      <div class="term-misses">
-        <dt>Missed <%= "opportunity".pluralize(groups["missed"].size) %></dt>
-        <dd>
-          <ul>
-            <% groups.fetch("missed").each do |item, _index| %>
-              <li><%= item["profile_subject"] || item["heading"].presence || item.fetch("label") %></li>
-            <% end %>
-          </ul>
         </dd>
       </div>
     <% end %>
@@ -72,16 +49,6 @@
           <ul>
             <% sentence.fetch("sources").each do |source| %>
               <li><%= link_to source.fetch("label"), source.fetch("url") %></li>
-            <% end %>
-          </ul>
-        </li>
-      <% end %>
-      <% groups.fetch("missed", []).each do |item, _index| %>
-        <li>
-          <p><%= item["profile_subject"] || item["heading"].presence || item.fetch("label") %></p>
-          <ul>
-            <% item.fetch("sources").reject { |source| @campaign_source_urls.include?(source.fetch("url")) }.each do |source| %>
-              <li><%= profile_source_link source.fetch("label"), source.fetch("url"), finding: item["heading"] %></li>
             <% end %>
           </ul>
         </li>
