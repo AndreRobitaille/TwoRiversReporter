@@ -31,6 +31,10 @@ failure artifact. Application and browser suites run serially against the test
 database. The Chrome driver closes extra windows and uses Capybara's standard
 Selenium reset to clear cookies and web storage. Chrome 158 rejects the
 wildcard origin used by Capybara 3.40's Chrome-specific reset.
+When a Turbo navigation can replace a page with similar content, wait for the
+preview and busy markers to clear before inspecting or interacting with that
+content. The Council period and prepared forum journeys use the shared
+`wait_for_turbo_navigation` check for these transitions.
 
 GitHub's downloaded Chrome for Testing gets an AppArmor profile allowing user
 namespaces for its exact executable path on the disposable Ubuntu runner. The
