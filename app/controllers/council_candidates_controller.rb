@@ -14,7 +14,6 @@ class CouncilCandidatesController < ApplicationController
 
     profile = ResidentContent::CandidateProfile.new([ @name ], through: @date)
     @candidate_campaigns = profile.campaigns
-    @civic_connections = profile.connections
     @portrait = CandidatePortrait.current_for(@name => nil)[@name]
     @list_source = ResidentContent::CouncilElection.for_year(@date.year)&.candidates&.fetch(@name, nil)
   end

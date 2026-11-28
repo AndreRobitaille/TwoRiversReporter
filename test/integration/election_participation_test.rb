@@ -17,6 +17,12 @@ class ElectionParticipationTest < ActionDispatch::IntegrationTest
       body: "Bill LeClair\nDid not answer.\nJeff Dahlke\nDid not answer.\nTim Petri\nAge: Did not answer\nWhat would be your top three priorities if elected?\nRepair streets."))
     profile = Member.create!(name: "Bill LeClair")
     jeff = Member.create!(name: "Jeff Dahlke")
+    darla = Member.create!(name: "Darla LeClair")
+    katherine = Member.create!(name: "Katherine Dahlke")
+    CivicRelationship.import_reviewed!(profile, darla, kind: "spouse",
+      sources: { "City biography" => "https://www.two-rivers.org/citycouncil/page/darla-leclair" })
+    CivicRelationship.import_reviewed!(jeff, katherine, kind: "former_spouse", sources: {},
+      context: "They shared a household as of November 2026.")
     get member_path(profile)
     assert_select "#campaign-participation > p", text: "In 2025, LeClair did not answer the Herald Times Reporter questionnaire."
     assert_select "#civic-connections a[href=?]", "https://www.two-rivers.org/citycouncil/page/darla-leclair"
@@ -46,9 +52,11 @@ class ElectionParticipationTest < ActionDispatch::IntegrationTest
     assert_select "#campaign-participation > p", text: /missed/, count: 0
     assert_select "#civic-connections details", count: 0
     assert_no_match(/editor|personally|firsthand/i, css_select("#civic-connections").sole.text)
-    assert_select "#civic-connections", text: /previously married and still lived in the same household/
-    get member_path(Member.create!(name: "Katherine Dahlke"))
-    assert_select "#civic-connections", text: /previously married and still lived in the same household/
+    assert_select "#civic-connections p", text: "Katherine Dahlke is Jeff Dahlke’s former spouse."
+    assert_select "#civic-connections p", text: "They shared a household as of November 2026."
+    get member_path(katherine)
+    assert_select "#civic-connections p", text: "Jeff Dahlke is Katherine Dahlke’s former spouse."
+    assert_select "#civic-connections p", text: "They shared a household as of November 2026."
 
     travel_to Date.new(2025, 4, 20) do
       council = Committee.find_or_create_by!(name: "City Council")

@@ -76,6 +76,9 @@ Jobs can be queued/delayed, skipped, retried, or fail between these boundaries.
   [ParseMeetingPageJob](../../app/jobs/scrapers/parse_meeting_page_job.rb),
   [FullPipelineRefreshJob](../../app/jobs/scrapers/full_pipeline_refresh_job.rb),
   [Meeting](../../app/models/meeting.rb).
+  The full-refresh test supplies the detail page through a transport fixture.
+  It checks that discovery skips parse enqueueing, the inline parser records a
+  successful parse, and the repair sweep leaves the parse queue empty.
   A `/bc-coa/` listing titled "Committee On Agenda" is stored as Committee on Aging
   ([CommitteeOnAgendaName](../../app/services/scrapers/committee_on_agenda_name.rb))
   and reuses a meeting under the bad title only when its stored source is also
@@ -369,6 +372,28 @@ provider diagnostics; permanent HTTP rejections bypass transient retries. See
   [MembershipReconciler](../../app/services/committees/membership_reconciler.rb),
   [extraction job](../../app/jobs/extract_committee_members_job.rb),
   [roster tasks](../../lib/tasks/rosters.rake). No recurring roster sync is listed in this baseline config.
+
+- **Local ties preview (November 28, 2026).** The reviewed
+  [import](../../lib/tasks/civic_relationships.rake) records relationships
+  against existing people. The profile reads
+  [saved minutes](../../app/services/minutes/voting_record.rb) and sourced
+  service dates on each profile request. The city discovery schedule runs
+  at 11 p.m. Central. A reviewed committee service end and a complete Council
+  reorganizational roll call can update the role independently of the family
+  tie. An editor manages the tie in ADM-24.
+  `bin/rails civic_relationships:refresh` previews the School Board's official
+  roster while the body lacks saved voting minutes.
+  `APPLY=1` persists an accepted snapshot. The local preview applied seven
+  School Board seats and a fresh dry run reported zero changes. An incomplete
+  roster leaves existing service in place. The annual job runs May 15 at
+  9 a.m. Central and checks the district's May minutes or agenda when saved
+  May voting minutes are unavailable. It accepts only a full seven-member roll
+  call and records its source. The May 11, 2026 adopted minutes supplied seven
+  commissioners, including one excused member. The local import updated the
+  evidence links and a fresh preview reported zero changes. The Aging
+  Committee's webpage was stale against its minutes and was excluded from the
+  refresh. The [release guide](../DEPLOYMENT.md#local-ties-first-release)
+  records the initial import and installation checks.
 
 ## BG-06 — Deliver notifications and retire expired auth evidence (P1)
 

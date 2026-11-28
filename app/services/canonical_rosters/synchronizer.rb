@@ -82,7 +82,7 @@ module CanonicalRosters
       ending_candidates
         .includes(:member)
         .find_each do |membership|
-          membership.update!(ended_on: Date.current, verified_at: verified_at)
+          membership.update!(ended_on: Date.current, verified_at: verified_at, end_source_url: snapshot.source_url)
           changes << Change.new(
             action: "membership_ended",
             subject: "#{committee.name} / #{membership.member.name}",

@@ -185,6 +185,8 @@ Rails.application.routes.draw do
     end
 
     resources :members, only: %i[index show], controller: "admin/members", as: :admin_members do
+      resources :civic_relationships, only: %i[new create edit update], controller: "admin/civic_relationships"
+
       member do
         post :create_alias
         delete :destroy_alias

@@ -136,7 +136,7 @@ class MembersController < ApplicationController
   def load_election_context
     names = member_names
     profile = ResidentContent::CandidateProfile.new(names)
-    @civic_connections = profile.connections
+    @civic_connections = ResidentContent::CivicConnections.new(@member).call
     @candidate_campaigns = profile.campaigns
     if @current_position.nil? && @memberships.empty? && profile.latest_entry
       @date, @listed_name = profile.latest_entry

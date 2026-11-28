@@ -1,12 +1,7 @@
 module ResidentContent
   class CandidateProfile
-    CONNECTIONS = YAML.safe_load_file(Rails.root.join("config/council_civic_connections.yml")).freeze
-
-    attr_reader :connections
-
     def initialize(names, through: nil)
       identities = names.map(&:downcase).to_set
-      @connections = CONNECTIONS.select { |note| note.fetch("people").any? { |person| identities.include?(person.downcase) } }
       @editions = ElectionParticipation.editions.filter_map do |date, field|
         next if through && date > through
 

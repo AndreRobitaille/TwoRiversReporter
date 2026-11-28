@@ -34,13 +34,27 @@ class Scrapers::FullPipelineRefreshJobTest < ActiveJob::TestCase
   end
 
   test "full refresh avoids duplicate parse jobs for newly discovered meetings" do
-    meeting = Meeting.create!(detail_page_url: "https://www.two-rivers.org/meetings/duplicate", starts_at: 1.day.ago)
+    meeting = Meeting.create!(detail_page_url: "https://example.com/meetings/duplicate", starts_at: 1.day.ago)
+    page = Nokogiri::HTML('<div class="related_info meeting_info"></div>')
+    agent = Minitest::Mock.new
+    agent.expect :user_agent_alias=, "Mac Safari", [ "Mac Safari" ]
+    agent.expect :get, page, [ meeting.detail_page_url ]
 
-    Scrapers::DiscoverMeetingsJob.stub :run_inline!, [ meeting.id ] do
-      assert_no_enqueued_jobs only: Scrapers::ParseMeetingPageJob do
-        Scrapers::FullPipelineRefreshJob.perform_now
+    discover = ->(enqueue_transcripts:, enqueue_parse_jobs:) {
+      assert enqueue_transcripts
+      assert_not enqueue_parse_jobs
+      [ meeting.id ]
+    }
+    Scrapers::DiscoverMeetingsJob.stub :run_inline!, discover do
+      Mechanize.stub :new, agent do
+        assert_no_enqueued_jobs only: Scrapers::ParseMeetingPageJob do
+          Scrapers::FullPipelineRefreshJob.perform_now
+        end
       end
     end
+
+    assert meeting.reload.meeting_page_parsed?
+    agent.verify
   end
 
   test "full refresh parses newly discovered meetings inline" do

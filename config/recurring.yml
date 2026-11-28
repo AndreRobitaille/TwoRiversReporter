@@ -22,6 +22,10 @@ production:
     class: DiscoverHtrQuestionnairesJob
     queue: default
     schedule: "15 7 * 3,4 * America/Chicago"
+  refresh_school_board_roles:
+    class: RefreshSchoolBoardRolesJob
+    queue: default
+    schedule: "0 9 15 5 * America/Chicago"
   refresh_crawler_ip_ranges:
     class: Crawlers::RefreshIpRangesJob
     queue: default

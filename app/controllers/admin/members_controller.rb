@@ -16,6 +16,8 @@ module Admin
 
     def show
       @aliases = @member.member_aliases.order(:name)
+      @civic_relationships = CivicRelationship.for_member(@member).includes(:first_member, :second_member)
+        .sort_by { |relationship| relationship.other_member(@member).name }
       @memberships = @member.committee_memberships.includes(:committee).order(ended_on: :desc, started_on: :desc)
       @attendances = @member.meeting_attendances.includes(:meeting).order("meetings.starts_at DESC").limit(20)
       @votes = @member.votes.joins(motion: :meeting).includes(motion: :meeting).order("meetings.starts_at DESC").limit(20)
