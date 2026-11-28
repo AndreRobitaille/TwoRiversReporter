@@ -143,8 +143,8 @@ A new candidate needs no family note.
 
 ## Candidate photos
 
-The election guide places a framed portrait to the right of the candidate’s
-name, up to 80 pixels tall on phones and 96 on desktop. The member profile
+The election guide places a framed portrait beside the candidate’s name on the
+left, up to 48 pixels tall on phones and desktop. The member profile
 uses the same photo at up to 144 and 176 pixels respectively and links the
 publication credit beneath the name to the article. A challenger without a matched person record also has a
 photo credit below the guide row. Both layouts show the entire image at its original

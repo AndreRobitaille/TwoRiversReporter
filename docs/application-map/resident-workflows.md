@@ -233,6 +233,30 @@ the same snapshot. Those future results assume the stored activity stays fixed.
 
 ## RES-09 — Find a governing body and current officials (P1)
 
+- **November 28, 2026 development mockup (RES-01/09/11).** On `b4574bbf`
+  with local changes, Chromium 155 at 390 × 844 showed Election Day and
+  “Show election details” in the closed guide. The full roster and Recent
+  Council work heading stayed visible. The 320px election deep link opened
+  without horizontal overflow. At 1440 × 900 the open sidebar measured 525px
+  tall, compared with 721px on the public page, with all three local portraits
+  loaded beside their profile links.
+
+  On Ruby 4.0.9 and a disposable local PostgreSQL database,
+  `bin/rails test test/system/resident_navigation_journeys_test.rb -n '/the_mobile_Council/'`
+  passed one test and 19 assertions with zero skips. It exercised keyboard
+  opening, clicking to close, homepage and profile return links, and the
+  desktop guide. Hiding only the mobile “Show election details” label in the
+  isolated checkout failed the visible-label assertion. Restoring it passed.
+  `bin/rails test test/controllers/committees_controller_test.rb test/integration/{council_election,council_election_candidate_lists,candidate_portraits}_test.rb`
+  passed 26 tests and 385 assertions with zero skips.
+  `bin/rails test test/system/{resident_navigation_journeys,candidate_portrait_journeys}_test.rb`
+  passed seven tests and 129 assertions with zero skips after updating the
+  previous portrait-size expectation. The portrait journey opened the linked
+  profile and checked the publication credit. Restoring the old 80px photo
+  height in the isolated checkout failed the 48px assertion. Removing that
+  change passed. Targeted `bin/rubocop` and `git diff --check` passed. The
+  mockup is for local review.
+
 - **November 22, 2026 mobile election guide (RES-01/09/11).** On a regular
   Council visit the closed guide sits immediately above the roster. A link to
   `#spring-election` opens it. At 390 × 844, Chromium showed all nine local

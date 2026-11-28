@@ -18,8 +18,10 @@ class CouncilElectionTest < ActionDispatch::IntegrationTest
       assert_select "#recent-work h2", "Recent Council work"
       assert_select "aside#spring-election" do
         assert_select "p", text: /up to three/
-        assert_equal %w[2026-12-01 2027-01-05 2027-04-06], css_select("time").map { |time| time["datetime"] }
-        assert_select "details:not([open]) > summary", text: "Spring 2027 Council election"
+        assert_select "details:not([open]) > summary .council-election-title", text: "Spring 2027 Council election"
+        assert_select "summary time[datetime='2027-04-06']", text: "April 6"
+        assert_select ".council-election-date time[datetime='2027-04-06']", text: "April 6"
+        assert_equal %w[2026-12-01 2027-01-05], css_select(".election-timeline time").map { |time| time["datetime"] }
         assert_select ".election-people details", count: 0
         assert_select "#seat-shannon-derby a[href=?]", member_path(member), text: member.name
         assert_select "#seat-doug-brandt a[href=?]", member_path(doug), text: "Doug Brandt"
@@ -38,7 +40,8 @@ class CouncilElectionTest < ActionDispatch::IntegrationTest
       get committee_path(council.slug)
       assert_select "#spring-election a", text: /Official ballot/
       assert_select "#current-members, #spring-election .election-people", count: 0
-      assert_select "#spring-election .election-timeline time", count: 3
+      assert_select "#spring-election .election-timeline time", count: 2
+      assert_select "#spring-election .council-election-date time[datetime='2027-04-06']"
       assert_not_includes response.body, member.name
     end
   end
@@ -64,7 +67,7 @@ class CouncilElectionTest < ActionDispatch::IntegrationTest
           links = css_select("#spring-election .election-people a")
           assert_equal names, links.map(&:text)
           assert_equal names.map { |name| member_path(members.fetch(name)) }, links.map { |a| a["href"] }
-          assert_select ".election-timeline time[datetime=?]", election_date
+          assert_select ".council-election-date time[datetime=?]", election_date
           get links.first["href"]
           assert_select ".member-election-status", text: /term ends in spring #{election_on.year}/
         end

@@ -25,7 +25,10 @@ class CandidatePortraitJourneysTest < ApplicationSystemTestCase
       assert_selector "a img"
       assert_selector("img") { |img| img.native.property("naturalWidth") == 80 && img.native.property("naturalHeight") == 240 }
       assert_equal "contain", find("img").style("object-fit").fetch("object-fit")
-      assert_operator find("img").native.size.height, :>=, 76
+      portrait = find("img").native.rect
+      name = find("a span", text: member.name).native.rect
+      assert_equal 48, portrait.height
+      assert_operator portrait.x, :<, name.x
       assert_equal "solid", find("img").style("border-top-style").fetch("border-top-style")
       click_link "Shannon Derby"
     end
@@ -44,7 +47,7 @@ class CandidatePortraitJourneysTest < ApplicationSystemTestCase
     assert_operator photo.y, :<=, breadcrumb.y + 1, "the photo should share the top of the desktop header"
     visit committee_path(council.slug, anchor: "spring-election")
     assert_selector "#spring-election img"
-    assert_operator find("#spring-election img").native.size.height, :>=, 92
+    assert_equal 48, find("#spring-election img").native.size.height
     within("#current-members") { assert_no_selector "img", visible: :all }
   end
 end
