@@ -24,10 +24,12 @@ class MemberCouncilPeriodJourneysTest < ApplicationSystemTestCase
     page.go_back
     assert_selector ".member-recorded-motion", text: "Earlier road project 0"
     click_link "Featured votes"
+    wait_for_turbo_navigation
     assert_field "Council record", with: "2021-election"
     assert_selector ".member-vote-motion", text: "Earlier road project 25"
     select "All available records", from: "Council record"
     click_button "Show record"
+    wait_for_turbo_navigation
     assert_field "Council record", with: "all"
     assert_selector ".member-vote-motion", text: "Current road project 25"
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390

@@ -26,6 +26,7 @@ class MemberStaffRecommendationsJourneysTest < ApplicationSystemTestCase
     assert_text "1 of 1 comparable votes"
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     click_link "Back to #{@member.name}'s record"
+    wait_for_turbo_navigation
     assert_equal @period.period_key, URI.decode_www_form(URI.parse(page.current_url).query).to_h.fetch("term")
     assert_selector "#staff-recommendations:not([open])"
   end

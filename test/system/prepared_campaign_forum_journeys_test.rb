@@ -20,6 +20,7 @@ class PreparedCampaignForumJourneysTest < ApplicationSystemTestCase
     check "Any unlabeled words are moderator filler."
     Ai::OpenAiService.stub(:new, ->(*) { flunk "Browser reads must not call AI" }) do
       click_button "Save forum"
+      wait_for_turbo_navigation
       assert_selector "[data-prepared-forum]", text: "Avery Example"
       assert_selector "[data-campaign-source-text]", text: "Keep the library open on Saturdays."
       source = CampaignSource.sole
@@ -37,10 +38,12 @@ class PreparedCampaignForumJourneysTest < ApplicationSystemTestCase
       check "Speaker labels were verified against the recording."
       check "Any unlabeled words are moderator filler."
       click_button "Save forum"
+      wait_for_turbo_navigation
       assert_selector "h1", text: /Corrected forum title/i
       page.refresh
       assert_text "Complete prepared transcript"
       find("a[href='#{admin_campaign_source_path(source, version: original.id)}']").click
+      wait_for_turbo_navigation
       assert_text "Viewing an earlier version"
       assert_selector "h1", text: /Synthetic candidate forum/i
       find("summary", text: "Original speaker file").click

@@ -47,6 +47,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   private
 
+    def wait_for_turbo_navigation
+      assert_no_selector "html[data-turbo-preview], html[aria-busy='true'], form[aria-busy='true']", visible: :all
+    end
+
     def sign_in_by_email(user)
       visit settings_profile_path
       assert_current_path new_public_session_path
