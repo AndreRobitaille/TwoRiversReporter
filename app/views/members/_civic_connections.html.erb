@@ -1,13 +1,25 @@
 <section class="member-article-section" id="civic-connections">
   <h2>Local ties</h2>
   <% @civic_connections.each do |connection| %>
-    <p><%= connection.fetch("note") %></p>
-    <% if connection["sources"].present? %>
+    <% relationship = connection.kind == "former_spouse" ? "former spouse" : "spouse" %>
+    <% context = [ "is #{@member.name}’s #{relationship}", *connection.roles.map(&:phrase) ].to_sentence %>
+    <p><%= link_to connection.member.name, member_path(connection.member) %> <%= context %>.</p>
+    <% if connection.context.present? %><p><%= connection.context %></p><% end %>
+    <% if connection.sources.present? || connection.roles.any?(&:source_url) %>
       <details class="member-term-sources story-notes">
         <summary>Sources for this connection</summary>
         <ul>
-          <% connection.fetch("sources").each do |label, url| %>
+          <% connection.sources.each do |label, url| %>
             <li><%= link_to label, url %></li>
+          <% end %>
+          <% connection.roles.each do |role| %>
+            <% next if role.source_url.blank? %>
+            <li>
+              <%= link_to role.source_label, role.source_url %>
+              <% if role.date %>
+                <span> · <%= role.date.strftime("%b %-d, %Y") %></span>
+              <% end %>
+            </li>
           <% end %>
         </ul>
       </details>

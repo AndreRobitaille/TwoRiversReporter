@@ -9,6 +9,10 @@ class Member < ApplicationRecord
   has_many :current_member_positions, -> { current }, class_name: "MemberPosition"
   has_many :meeting_attendances, dependent: :destroy
   has_many :member_aliases, dependent: :destroy
+  has_many :first_civic_relationships, class_name: "CivicRelationship", foreign_key: :first_member_id,
+    inverse_of: :first_member, dependent: :destroy
+  has_many :second_civic_relationships, class_name: "CivicRelationship", foreign_key: :second_member_id,
+    inverse_of: :second_member, dependent: :destroy
   has_many :campaign_statements, dependent: :nullify
   has_many :committees, through: :committee_memberships
   validates :name, presence: true, uniqueness: true
@@ -127,6 +131,26 @@ class Member < ApplicationRecord
         end
       end
 
+      CivicRelationship.for_member(self).each do |relationship|
+        peer = relationship.other_member(self)
+        if peer == target
+          raise ArgumentError, "Resolve the existing civic relationship before merging the two people."
+        end
+
+        first, second = [ target, peer ].sort_by(&:id)
+        duplicate = CivicRelationship.find_by(first_member: first, second_member: second)
+        if duplicate && (duplicate.kind != relationship.kind || conflicting_context?(duplicate, relationship))
+          raise ArgumentError, "Conflicting civic relationships for #{peer.name}; resolve them before merging."
+        elsif duplicate
+          duplicate.update!(sources: relationship.sources.merge(duplicate.sources),
+            context: duplicate.context.presence || relationship.context,
+            published: duplicate.published? && relationship.published?)
+          relationship.destroy!
+        else
+          relationship.update!(first_member: first, second_member: second)
+        end
+      end
+
       # Move aliases to target (skip if name already taken)
       member_aliases.each do |member_alias|
         if MemberAlias.exists?(name: member_alias.name, member_id: target.id)
@@ -144,5 +168,11 @@ class Member < ApplicationRecord
       reload
       destroy!
     end
+  end
+
+  private
+
+  def conflicting_context?(first, second)
+    first.context.present? && second.context.present? && first.context != second.context
   end
 end

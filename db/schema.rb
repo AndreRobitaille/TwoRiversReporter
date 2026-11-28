@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_012000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_000300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -297,6 +297,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_012000) do
     t.index [ "name" ], name: "index_candidate_portraits_on_name", unique: true
   end
 
+  create_table "civic_relationships", force: :cascade do |t|
+    t.bigint "first_member_id", null: false
+    t.bigint "second_member_id", null: false
+    t.string "kind", null: false
+    t.jsonb "sources", default: {}, null: false
+    t.text "context"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "published", default: true, null: false
+    t.index [ "first_member_id", "second_member_id" ], name: "idx_on_first_member_id_second_member_id_6e20349c56", unique: true
+    t.index [ "second_member_id" ], name: "index_civic_relationships_on_second_member_id"
+    t.check_constraint "first_member_id < second_member_id", name: "civic_relationship_members_ordered"
+    t.check_constraint "kind::text = ANY (ARRAY['spouse'::character varying, 'former_spouse'::character varying]::text[])", name: "civic_relationship_kind"
+  end
+
   create_table "committee_aliases", force: :cascade do |t|
     t.bigint "committee_id", null: false
     t.datetime "created_at", null: false
@@ -318,6 +333,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_012000) do
     t.date "started_on"
     t.datetime "updated_at", null: false
     t.datetime "verified_at"
+    t.string "end_source_url"
     t.index [ "committee_id", "member_id" ], name: "idx_committee_memberships_unique_active", unique: true, where: "(ended_on IS NULL)"
     t.index [ "committee_id" ], name: "index_committee_memberships_on_committee_id"
     t.index [ "member_id" ], name: "index_committee_memberships_on_member_id"
@@ -1516,6 +1532,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_012000) do
   add_foreign_key "campaign_statements", "campaign_extractions"
   add_foreign_key "campaign_statements", "members", on_delete: :nullify
   add_foreign_key "candidate_portraits", "members", on_delete: :nullify
+  add_foreign_key "civic_relationships", "members", column: "first_member_id"
+  add_foreign_key "civic_relationships", "members", column: "second_member_id"
   add_foreign_key "committee_aliases", "committees"
   add_foreign_key "committee_memberships", "committees"
   add_foreign_key "committee_memberships", "members"

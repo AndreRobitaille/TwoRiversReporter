@@ -143,8 +143,22 @@ so for that candidate. A skipped question or missing copy does not establish a
 nonresponse. Participation records carry no score or assumed explanation.
 State family ties directly. When two people served together, give the public
 body, their roles and the period. Link relevant public records in the source
-disclosure. An editor can supply a relationship once for the people involved.
-A new candidate needs no family note.
+disclosure, which starts closed. An editor adds or corrects the family tie in
+**Admin → Members**. Open either person and choose **Local ties** to edit
+the relationship, public note, and sources. Both profiles use that record.
+Clear **Show on both profiles** to hide it. A new candidate needs no family
+note.
+
+City meeting discovery runs nightly at 11 p.m. Central. Profiles read saved
+minutes and verified service dates on each request. A complete Council
+reorganizational roll call can establish a departure. On the Committee on
+Aging, record a reviewed end date and its minutes source when service ends.
+The profile updates automatically when that evidence is saved.
+
+The School Board check runs annually on May 15 at 9 a.m. Central. Use saved May
+minutes when available, then the district's published May minutes or agenda
+with a complete roll call. An incomplete record leaves the last verified
+service status in place. [May 11, 2026 adopted minutes](https://trschools-k12-wi.community.diligentoneplatform.com/document/3633/)
 
 ## Candidate photos
 

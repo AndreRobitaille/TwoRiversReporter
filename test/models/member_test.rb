@@ -224,6 +224,20 @@ class MemberTest < ActiveSupport::TestCase
     assert_equal "City Manager", target.reload.current_position_title
   end
 
+  test "merging a duplicate member preserves one civic relationship for the other person" do
+    source = Member.create!(name: "Cam River")
+    peer = Member.create!(name: "Parker Hill")
+    target = Member.create!(name: "Cameron River")
+    CivicRelationship.import_reviewed!(source, peer, kind: "spouse", sources: { "City biography" => "https://example.org/bio" })
+    expected = CivicRelationship.import_reviewed!(target, peer, kind: "spouse", sources: {})
+
+    source.merge_into!(target)
+
+    assert_equal expected.id, CivicRelationship.for_member(peer).sole.id
+    assert_equal({ "City biography" => "https://example.org/bio" }, expected.reload.sources)
+    assert_equal target, expected.other_member(peer)
+  end
+
   test "merge_into! moves meeting_attendances to target" do
     source = Member.create!(name: "Merge Source #{SecureRandom.hex(4)}")
     target = Member.create!(name: "Merge Target #{SecureRandom.hex(4)}")

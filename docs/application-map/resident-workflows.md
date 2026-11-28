@@ -371,6 +371,23 @@ the same snapshot. Those future results assume the stored activity stays fixed.
 
 ## RES-10 — Inspect an official's attendance and voting record (P1)
 
+- **Local ties (RES-09/10/11, November 28, 2026).** The official's profile
+  links to the related person's profile and gives the person's public role
+  with its source. Both pages use one reviewed relationship. Saved voting
+  minutes and verified Council service periods take precedence over roster
+  information. A complete Council reorganizational roll call can establish
+  that a previous member's service ended. A canvass, an incomplete roll
+  call, or a missing name in ordinary minutes leaves the last recorded
+  status in place. A reviewed committee departure changes the wording on
+  the next request. Existing anonymous gating applies to the full section.
+  [Profile evidence](../../test/integration/civic_connections_test.rb) exercises
+  the state transitions, source links and gating on PostgreSQL from
+  `dfd2b426` plus working-tree changes. The browser preview used the four
+  reviewed examples in the synced local database at 390 and 1280 pixels.
+  The focused Rails run included 74 tests and 415 assertions. In an isolated
+  copy, omitting the saved Council minutes caused the active-service assertion
+  to fail against the stale website record. It passed again after restoration.
+
 - **Campaign gaps and Council work (RES-09/10/11, November 28, 2026).** The
   shared profile uses saved campaign source statuses and the member’s
   service period. When every recorded forum absence and every questionnaire

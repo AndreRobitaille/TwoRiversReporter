@@ -96,3 +96,23 @@ earns one. Check the four campaign extraction, forum extraction, issue compariso
 and term summary templates with the selected-template dry run. The historical
 questionnaire text, reviewed transcripts and assessments are database records.
 Verify which records are present on the installation separately from the image.
+
+### Local ties first release
+
+Confirm the relationship table, visibility field, and committee end source
+column after deployment. From the verified running image, import the four
+reviewed ties with `bin/rails civic_relationships:import`. A repeated import
+preserves an editor's changes and hidden ties.
+
+Preview the district's adopted May 11, 2026 roll call with
+`CanonicalRosters::CivicRosters.new(may_on: Date.new(2026, 5, 15)).call`
+in a Rails runner. Review the names and source, then repeat with
+`dry_run: false` to install the seven School Board service records. A second
+preview should report no semantic changes. The recurring job checks May records
+once each May 15 at 9 a.m. Central.
+
+Verify Doug Brandt, Mark Bittner, Darla LeClair, and Katherine Dahlke through
+the live profile routes. Check current or former wording, the reciprocal link,
+and the initially closed source disclosure. Verify the admin editor's access
+gate and the annual job registration without publishing a test relationship
+or triggering the annual job.

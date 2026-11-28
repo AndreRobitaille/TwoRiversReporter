@@ -1,0 +1,35 @@
+<section class="card p-6 mb-6" id="local-ties">
+  <div class="flex justify-between items-center mb-4">
+    <h2 class="text-lg font-bold">Local ties</h2>
+    <%= link_to "Add local tie", new_admin_member_civic_relationship_path(@member), class: "btn btn--secondary" %>
+  </div>
+
+  <% if @civic_relationships.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th>Person</th>
+          <th>Relationship</th>
+          <th>Visibility</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @civic_relationships.each do |relationship| %>
+          <% person = relationship.other_member(@member) %>
+          <tr>
+            <td><%= link_to person.name, admin_member_path(person, anchor: "local-ties") %></td>
+            <td><%= relationship.kind.humanize %></td>
+            <td><%= relationship.published? ? "Shown on both profiles" : "Hidden" %></td>
+            <td class="text-right">
+              <%= link_to "Edit", edit_admin_member_civic_relationship_path(@member, relationship),
+                class: "btn btn--sm btn--ghost", aria: { label: "Edit local tie with #{person.name}" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="text-secondary">No local ties on record.</p>
+  <% end %>
+</section>

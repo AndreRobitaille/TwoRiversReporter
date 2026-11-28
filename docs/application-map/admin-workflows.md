@@ -517,3 +517,28 @@ without another source analysis or replacing original uploaded transcripts.
   next public reads. In isolated copies, loading edits by ID alone failed the
   cross-edition assertion, and delaying the task until after filing closed
   failed the early placement assertion. Restoring each change passed its test.
+
+## ADM-24 — Correct or hide a Local tie (P1)
+
+- **Start / data:** an eligible administrator opens either person's member
+  record. A tie may be new, published, or hidden.
+- **Action:** under **Local ties**, add a tie or choose **Edit**. Update its
+  relationship, optional public note, sources or visibility. Save once.
+- **Required outcome:** both public profiles read the same published tie. A
+  hidden tie stays in the admin and survives a repeat import without becoming
+  public. The save and its audit event persist together. Sources start closed
+  in the public profile.
+- **Failure variants:** duplicate pair from either direction, unsupported
+  source URL, unrelated member ID, ordinary-account access. Rejected edits
+  preserve the saved tie.
+- **Observed:** [controller](../../app/controllers/admin/civic_relationships_controller.rb),
+  [form](../../app/views/admin/civic_relationships/_form.html.erb), and
+  [public projection](../../app/services/resident_content/civic_connections.rb).
+  RES-10/11 applies to the next public profile request.
+- **Verified November 28, 2026:** `dfd2b426` plus working changes on isolated
+  PostgreSQL. The focused Rails run passed 61 tests and 431 assertions. The
+  [390px Chromium journey](../../test/system/local_ties_journeys_test.rb)
+  passed 27 assertions covering sign-in with captured mail, create, edit,
+  both public profiles and the native source disclosure. Removing the
+  visibility filter in an isolated copy exposed a hidden tie and failed the
+  intended assertion. Restoring the filter passed the targeted test.

@@ -1,0 +1,54 @@
+<% content_for(:title) { "#{title} - Admin" } %>
+<div class="page-header">
+  <h1 class="page-title"><%= title %></h1>
+  <p class="page-subtitle"><%= @member.name %><%= " and #{@relationship.other_member(@member).name}" if @relationship.persisted? %></p>
+</div>
+
+<% url = @relationship.persisted? ? admin_member_civic_relationship_path(@member, @relationship) : admin_member_civic_relationships_path(@member) %>
+<%= form_with model: @relationship, url: url, class: "card p-6" do |form| %>
+  <% if @relationship.errors.any? %>
+    <div class="flash flash--danger" role="alert"><%= @relationship.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <% if @relationship.new_record? %>
+    <div class="form-group">
+      <%= label_tag "civic_relationship_related_member_id", "Other person", class: "form-label" %>
+      <%= select_tag "civic_relationship[related_member_id]",
+        options_from_collection_for_select(@other_members, :id, :name, @related_member_id),
+        prompt: "Choose a member", class: "form-select" %>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :kind, "Relationship", class: "form-label" %>
+    <%= form.select :kind, CivicRelationship::KINDS.map { |kind| [ kind.humanize, kind ] }, {}, class: "form-select" %>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :context, "Public note (optional)", class: "form-label" %>
+    <%= form.text_area :context, rows: 2, class: "form-textarea" %>
+  </div>
+
+  <% (@source_rows + [[nil, nil]]).each_with_index do |(label, url), index| %>
+    <% field = "civic_relationship[source_rows][#{index}]" %>
+    <div class="form-group">
+      <%= label_tag "#{field}[label]", "Source #{index + 1} label", class: "form-label" %>
+      <%= text_field_tag "#{field}[label]", label, class: "form-input" %>
+    </div>
+    <div class="form-group">
+      <%= label_tag "#{field}[url]", "Source #{index + 1} URL", class: "form-label" %>
+      <%= url_field_tag "#{field}[url]", url, class: "form-input" %>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :published do %>
+      <%= form.check_box :published %> Show on both profiles
+    <% end %>
+  </div>
+
+  <div class="flex gap-2 items-center mt-6">
+    <%= form.submit "Save local tie", class: "btn btn--primary" %>
+    <%= link_to "Cancel", admin_member_path(@member, anchor: "local-ties"), class: "btn btn--secondary" %>
+  </div>
+<% end %>
