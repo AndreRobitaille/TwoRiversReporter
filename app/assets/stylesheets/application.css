@@ -5529,6 +5529,21 @@ th.sortable-header:hover {
   }
 }
 
+.committee-roster-guide {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: #61dce8;
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.committee-roster-guide svg { flex: none; }
+
 .committee-member {
   display: flex;
   flex-direction: column;
@@ -5547,6 +5562,8 @@ th.sortable-header:hover {
   text-decoration: none;
   color: inherit;
 }
+
+.committee-member:focus-visible { outline-offset: -2px; }
 
 .committee-member-name {
   font-weight: var(--font-weight-semibold);
@@ -5984,6 +6001,7 @@ th.sortable-header:hover {
   border-radius: var(--radius-sm);
   scroll-margin-top: calc(var(--nav-height) + var(--space-3));
 }
+.promise-group[data-status="contrary"] { --outcome-color: #b32035; }
 .promise-group:is([data-status="met"], [data-status="city_result"]) { --outcome-color: var(--profile-result); }
 .promise-group:is([data-status="pending_review"], [data-status="unresolved"]) { --outcome-color: var(--profile-open); }
 .promise-group:is([data-status="pursued"], [data-status="blocked"], [data-status="city_progress"]) { --outcome-color: var(--profile-progress); }
