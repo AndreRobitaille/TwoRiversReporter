@@ -21,10 +21,6 @@
   </section>
 <% end %>
 
-<% if (pending = groups["pending_review"]) %>
-  <p class="term-assessment-coverage"><%= link_to pluralize(pending.size, "promise still to check", "promises still to check"), "#promise-group-pending_review", data: { turbo: false } %>.</p>
-<% end %>
-
 <div class="term-narrative">
   <dl class="term-digest">
     <% { "Ran on" => campaign, "In office" => in_office }.each do |label, passages| %>

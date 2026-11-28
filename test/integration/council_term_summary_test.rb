@@ -227,7 +227,8 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     assert_select "#promise-group-pending_review .promise-wording blockquote"
     assert_select ".promise-meter", count: 0
     assert_not_includes response.body, "An unsupported reversal"
-    assert_select ".term-assessment-coverage a[href='#promise-group-pending_review']", "1 promise still to check"
+    assert_select "#promise-group-pending_review .outcome-label", "Still to check"
+    assert_select "#campaign-record", text: /\b1 promise still to check\b/, count: 0
 
     receipt = PromptRun.where(source: @bittner, prompt_template_key: "summarize_council_term").sole
     review = CouncilProfiles::TermAssessmentDraft.new(summary, @evidence, receipt)

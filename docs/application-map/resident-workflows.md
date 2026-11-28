@@ -382,6 +382,8 @@ the same snapshot. Those future results assume the stored activity stays fixed.
   during overlapping service. Approved readers and visitors in open mode
   see the same sourced view. The existing access gate protects generated
   reporting in gated mode.
+  Pending promises appear with their sources under **Still to check** in the
+  promise list. The term overview omits the separate pending count.
 
   Local PostgreSQL integration checks exercised the changed resident routes,
   including a source correction that withdrew the no-promises score on the
