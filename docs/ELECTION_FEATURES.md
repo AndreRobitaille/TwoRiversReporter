@@ -6,15 +6,15 @@ Voters come with three questions. Who’s running? What are they running on? Sho
 
 Every member on the current City Council roster uses the same profile layout year-round. Show the member’s office, available campaign reporting, and Council work with vote search, attendance, committees and a link to the full record. A saved term assessment adds follow-through findings. When an assessment is pending, show available campaign statements from that term and link to the evidence.
 
-When the recorded forums confirm a member’s absence and the newspapers explicitly record a nonresponse to every available questionnaire for that race, explain that these sources supply no position to assess. Keep the member’s Council record available. Unconfirmed attendance leaves the question open.
+When the saved sources confirm a member missed every recorded forum and did not answer any available questionnaire for that race, lead with “We found no promises to score in these sources,” alongside a 0% campaign promise score. Name the documented gaps and link to the sources. A missing source or an unconfirmed absence does not establish that a candidate skipped it. Without a saved assessment, use the existing vote ranking and the member’s current-term record to show up to three meaningful decisions, each with a date, the member’s vote, the result and a link to the record. This uses the same template for every member and requires neither an AI request nor a profile edit.
 
 Count only assessed positions in the promise score. If a proposed judgment
 fails its source or attribution checks, show the candidate’s words under
-**Awaiting assessment** and give the number still open beside the score.
+**Still to check** and show the number awaiting review beside the score.
 The remaining findings can publish. A verified finding that the public record
 shows no fulfillment still uses the existing scoring rule.
 
-**On the three seat holders’ profiles**, give the role, spring term end, election dates and official contact link. Show the term-wide result count and pace alongside the full campaign and in-office overview. Make the missed promises visible on arrival or by scrolling. Beside the relevant promise, show the action, Council’s vote and the date as compact text. Give consequential actions, what Council decided, and any material limits on what changed. Put the sources for the story in one expandable list. Residents can find a vote, check attendance or see current committees from the same profile. A link from a specific vote carries that decision with it.
+**On the three seat holders’ profiles**, give the role, spring term end, election dates and official contact link. Show the campaign promise score and the share of the term served alongside the campaign and in-office overview. Make all promises visible on scrolling. Beside the relevant promise, show the action, Council’s vote and the date as compact text. Give consequential actions, what Council decided, and any material limits on what changed. Put the sources for the story in one expandable list. Residents can find a vote, check attendance or open current committees from the same profile. A link from a specific vote carries that decision with it.
 
 The Tuesday 11 p.m. Central discovery run checks sitting Council members with a verified service term and tracked campaign positions after incoming records have been processed. The election guide features the three seats whose terms are ending. Search Council and committee minutes across the member’s term alongside accepted action and vote records. Compare the material evidence before reserving a generation request. Each member can use at most one request in that cycle, within the standing Council allowance. Page views use the saved result. The job reuses an unchanged assessment, defers when the standing allowance is unavailable, and validates source references before publishing a changed assessment. A work-session position reported only in a recording can still need editorial review. Until a featured member has a sourced overview, show a short excerpt of the last campaign and links to the underlying records.
 
@@ -31,20 +31,25 @@ The currently configured guide switches to the next election the Tuesday one wee
 For a past election, review answers from the members who won seats. The 2024
 profiles for Bittner, Brandt and Derby assess how each answered the same two
 questions about comparable cities and preparation on local business issues.
-Lead the member profile with documented results, open positions and time served. Show the promise score beneath that context. On desktop,
-keep the promise breakdown in the main column and put the forum findings
-directly below **Council work** in the sidebar. On narrow screens, the reading
-order is follow-through, Council work, Campaign promises, then the forum findings.
-Council work opens expanded, with vote search, committees and attendance visible.
-Readers can collapse it. Use a distinct background at each section change so
-someone scrolling can find their place.
+Lead with the score as a percentage and a separate term-served bar. Show
+“Open promises lower the score over time” at every calculated score. Put the
+points and deductions under **How we score campaign promises**.
+Keep promise headings and findings visible and their supporting evidence
+expandable. Use high-contrast green, ochre, brick and slate heading bands
+with text that explains the verdict. Keep the rows on a common light surface.
+In the term overview, separate paragraphs and emphasize dates in office.
+Council work opens expanded. Link every current committee and show the
+member’s attendance alongside the rate for other current Council members.
+Compare only the same meetings during overlapping service with attendance
+on record for both people. Keep the raw attendance counts. Show sourced
+local ties in full when available, with expandable citations.
 Use **Did [surname] Answer?** only when a reviewed exchange shows a specific
 shortcoming a voter should know about. Name what the question asked for and
 what the answer left unresolved. Link separately to the question and the
 member’s response. Leave routine, responsive answers in the source material.
 Omit the section and its navigation when there is no finding to show. On the
 profile, show a proposal once when its scored finding already covers it.
-Only the reviewed platform supplies the promise score.
+Only the reviewed platform supplies a calculated promise score.
 
 Use the existing consolidated platform as the complete list for the weekly assessment. The 2024 review retained 12 items for Bittner, 10 for Brandt and 10 for Derby. Brandt presented two rental rules as alternatives in one answer, so the 32 items represent 31 distinct commitments or positions. Excluded campaign remarks stay out of all resident lists, direct statement links and summary inputs. Preserve the member's words and conditions. Give each retained position the meaning the member gave it, whether it was a proposal, priority or pledge. Combine repeat mentions across sources. A preference or general aspiration does not enter the count. For a personal pledge, credit requires the member's own action and a documented result proportionate to that undertaking. For a city policy or service goal, a directly matched official record can establish city progress or delivery during the term. Identify the actual actor. A delivered city outcome earns one point. A material step toward it earns half a point, including a documented change in the service residents receive. Count the position once even when the member also moved or voted for that step. A proposal or a similar topic cannot establish either. Distinguish an adopted rule, a funded contract and a completed project. A losing vote with no further progress earns zero. For a promise to introduce a measure, making the motion can itself deliver the undertaking. Identify the vote and what happened afterward.
 
@@ -143,8 +148,8 @@ A new candidate needs no family note.
 
 ## Candidate photos
 
-The election guide places a framed portrait to the right of the candidate’s
-name, up to 80 pixels tall on phones and 96 on desktop. The member profile
+The election guide places a framed portrait beside the candidate’s name on the
+left, up to 48 pixels tall on phones and desktop. The member profile
 uses the same photo at up to 144 and 176 pixels respectively and links the
 publication credit beneath the name to the article. A challenger without a matched person record also has a
 photo credit below the guide row. Both layouts show the entire image at its original

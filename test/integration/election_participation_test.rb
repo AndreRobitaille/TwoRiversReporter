@@ -51,14 +51,33 @@ class ElectionParticipationTest < ActionDispatch::IntegrationTest
     assert_select "#civic-connections", text: /previously married and still lived in the same household/
 
     travel_to Date.new(2025, 4, 20) do
-      Committee.find_or_create_by!(name: "City Council").committee_memberships.create!(member: profile, role: "member", source: "official_roster")
+      council = Committee.find_or_create_by!(name: "City Council")
+      council.committee_memberships.create!(member: profile, role: "member", source: "official_roster")
+      peer = Member.create!(name: "Council Peer Example")
+      council.committee_memberships.create!(member: peer, role: "member", source: "official_roster")
       profile.member_positions.create!(kind: "city_council", title: "City Council Member", source: "official_website",
         source_url: "https://example.test/council-roster", verified_at: Time.current)
       CouncilServicePeriod.record_starts!(period_key: "2025-election", source_version: service_source(date: Date.current), page: 1,
-        entries: [ { member_id: profile.id, started_on: Date.new(2025, 4, 15) } ])
+        entries: [ profile, peer ].map { |member| { member_id: member.id, started_on: Date.new(2025, 4, 15) } })
+      meeting = Meeting.create!(body_name: "City Council Meeting", committee: council, starts_at: 2.days.ago,
+        detail_page_url: "https://example.test/council-sidewalk-repairs")
+      meeting.meeting_attendances.create!(member: profile, status: "present", attendee_type: "voting_member")
+      meeting.meeting_attendances.create!(member: peer, status: "absent", attendee_type: "voting_member")
+      motion = meeting.motions.create!(description: "Replace deteriorated sidewalks", outcome: "passed")
+      motion.votes.create!(member: profile, value: "yes")
+      meeting.motions.create!(description: "Approve the minutes", outcome: "passed").votes.create!(member: profile, value: "yes")
       get member_path(profile)
-      assert_select "#campaign-record", text: /provide no campaign position to assess for this term/
+      assert_select "#campaign-record .campaign-coverage-finding", "We found no promises to score in these sources."
+      assert_select "#campaign-record .campaign-coverage-score", "0% Campaign promise score"
+      assert_select "#campaign-participation p", text: /missed both recorded candidate forums and did not answer/
       assert_select ".promise-finding", count: 0
+      assert_select ".profile-vote-highlights li", count: 1
+      assert_select ".profile-attendance-meter" do |meters|
+        assert_equal [ "100", "0" ], meters.map { |meter| meter["value"] }
+      end
+      assert_select ".profile-vote-highlights li a[href=?]", member_path(profile, decision: motion.id, anchor: "profile-decision"), text: motion.description
+      get member_path(profile, decision: motion.id)
+      assert_select "#profile-decision", text: /recorded vote: Yes.*Passed/m
     end
 
     get admin_campaign_source_path(first)
@@ -68,8 +87,14 @@ class ElectionParticipationTest < ActionDispatch::IntegrationTest
     assert_empty last.reload.confirmed_absences
     article.update!(body: "Bill LeClair\nWhat would be your top three priorities if elected?\nFinish the street project.")
     get member_path(profile)
-    assert_select "#campaign-participation > p", text: /missed the March 6 forum and answered the Herald Times Reporter questionnaire/
-    assert_select "#campaign-participation", text: /look beyond these sources/, count: 0
+    assert_select "#campaign-participation li", text: /League forum.*Did not participate/
+    assert_select "#campaign-participation li", text: /HTR questionnaire.*Answered/
+    travel_to Date.new(2025, 4, 20) do
+      get member_path(profile)
+      assert_select ".campaign-coverage-score", count: 0
+      assert_select "#campaign-participation", text: /Participation unconfirmed/
+      assert_select ".profile-vote-highlights li", count: 1
+    end
     get member_path(jeff)
     assert_select "#campaign-participation", count: 0
     assert_equal 1, first.versions.count

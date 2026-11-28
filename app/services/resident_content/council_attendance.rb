@@ -4,6 +4,29 @@ module ResidentContent
     TYPES = { "" => "Regular", "regular" => "Regular", "special" => "Special",
       "organizational" => "Organizational", "reorganizational" => "Organizational", "work session" => "Work session" }.freeze
 
+    def self.peer_comparison(member, attendance)
+      rows = attendance.fetch(:rows).select { |row| MeetingAttendance::STATUSES.include?(row.fetch(:status)) }
+      return if rows.empty?
+
+      peers = CommitteeMembership.on_roster.where(committee_id: attendance.fetch(:committee_id)).where.not(member: member)
+        .includes(member: :council_service_periods).map(&:member).uniq
+      records = MeetingAttendance.voting_members.where(member_id: peers.map(&:id), meeting_id: rows.flat_map { |row| row.fetch(:meeting_ids) })
+        .pluck(:member_id, :meeting_id, :status).group_by(&:first)
+      pairs = peers.flat_map do |peer|
+        by_meeting = records.fetch(peer.id, []).group_by { |_member_id, meeting_id, _status| meeting_id }
+        rows.filter_map do |row|
+          day = row.fetch(:meeting).starts_at.to_date
+          next unless peer.council_service_periods.any? { |period| period.started_on <= day && (period.ended_on.nil? || day <= period.ended_on) }
+
+          statuses = row.fetch(:meeting_ids).flat_map { |id| by_meeting.fetch(id, []).map(&:last) }.uniq
+          [ row.fetch(:status), statuses.sole ] if statuses.one?
+        end
+      end
+      return if pairs.empty?
+
+      pairs.transpose.map { |statuses| (100.0 * statuses.count("present") / statuses.size).round }
+    end
+
     def initialize(member, period: member.council_service_periods.newest_first.first, now: Time.current)
       @member = member
       @period = period

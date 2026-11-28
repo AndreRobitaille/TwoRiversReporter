@@ -233,6 +233,30 @@ the same snapshot. Those future results assume the stored activity stays fixed.
 
 ## RES-09 — Find a governing body and current officials (P1)
 
+- **November 28, 2026 development mockup (RES-01/09/11).** On `b4574bbf`
+  with local changes, Chromium 155 at 390 × 844 showed Election Day and
+  “Show election details” in the closed guide. The full roster and Recent
+  Council work heading stayed visible. The 320px election deep link opened
+  without horizontal overflow. At 1440 × 900 the open sidebar measured 525px
+  tall, compared with 721px on the public page, with all three local portraits
+  loaded beside their profile links.
+
+  On Ruby 4.0.9 and a disposable local PostgreSQL database,
+  `bin/rails test test/system/resident_navigation_journeys_test.rb -n '/the_mobile_Council/'`
+  passed one test and 19 assertions with zero skips. It exercised keyboard
+  opening, clicking to close, homepage and profile return links, and the
+  desktop guide. Hiding only the mobile “Show election details” label in the
+  isolated checkout failed the visible-label assertion. Restoring it passed.
+  `bin/rails test test/controllers/committees_controller_test.rb test/integration/{council_election,council_election_candidate_lists,candidate_portraits}_test.rb`
+  passed 26 tests and 385 assertions with zero skips.
+  `bin/rails test test/system/{resident_navigation_journeys,candidate_portrait_journeys}_test.rb`
+  passed seven tests and 129 assertions with zero skips after updating the
+  previous portrait-size expectation. The portrait journey opened the linked
+  profile and checked the publication credit. Restoring the old 80px photo
+  height in the isolated checkout failed the 48px assertion. Removing that
+  change passed. Targeted `bin/rubocop` and `git diff --check` passed. The
+  mockup is for local review.
+
 - **November 22, 2026 mobile election guide (RES-01/09/11).** On a regular
   Council visit the closed guide sits immediately above the roster. A link to
   `#spring-election` opens it. At 390 × 844, Chromium showed all nine local
@@ -346,6 +370,27 @@ the same snapshot. Those future results assume the stored activity stays fixed.
   [CanonicalRosters](../../app/services/canonical_rosters/synchronizer.rb).
 
 ## RES-10 — Inspect an official's attendance and voting record (P1)
+
+- **Campaign gaps and Council work (RES-09/10/11, November 28, 2026).** The
+  shared profile uses saved campaign source statuses and the member’s
+  service period. When every recorded forum absence and every questionnaire
+  nonresponse is established and there are no promises to assess, the
+  campaign finding explains the 0% before the reader reaches the number.
+  Current-term votes can appear even when the campaign is incomplete. Vote
+  cards link to the member’s full decision and the official source on that
+  decision. Council attendance compares recorded statuses for the same meetings
+  during overlapping service. Approved readers and visitors in open mode
+  see the same sourced view. The existing access gate protects generated
+  reporting in gated mode.
+
+  Local PostgreSQL integration checks exercised the changed resident routes,
+  including a source correction that withdrew the no-promises score on the
+  next request and retained the Council vote. Temporarily treating any
+  campaign participation record as conclusive made the zero-score exclusion
+  assertion fail. Restoring the confirmed-absence rule passed. Chromium
+  opened the campaign sources and a linked decision on Bill LeClair’s
+  profile. It verified the score note and promise list on Bittner, Derby
+  and Dahlke at 320px, and the Bittner sidebar at 1280px.
 
 - **Council work on a phone (November 27, 2026).** From the mobile roster, the
   [resident navigation journey](../../test/system/resident_navigation_journeys_test.rb)

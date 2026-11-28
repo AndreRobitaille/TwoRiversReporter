@@ -36,6 +36,15 @@ module ResidentContent
       votes.select { |vote| featured_vote?(vote) }
     end
 
+    def vote_highlights
+      decisions = votes.where(value: %w[yes no abstain], motions: { outcome: %w[passed failed] }).select do |vote|
+        substantive_motion?(vote.motion)
+      end
+      groups, other = vote_groups(decisions)
+      ranked = groups.map { |group| [ group.fetch(:votes).first, group.fetch(:topic) ] }
+      (ranked + other.map { |vote| [ vote, nil ] }).first(3)
+    end
+
     def featured_vote?(vote)
       !(procedural_vote?(vote) && unanimously_approved?(vote.motion))
     end

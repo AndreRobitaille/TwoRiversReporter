@@ -89,7 +89,7 @@ class CampaignPlatformReviewTest < ActionDispatch::IntegrationTest
     @selection.publish!(@stage, @output.to_json)
     get member_path(@jordan)
     assert_select ".promise-title", count: 1, text: @group.fetch("heading")
-    assert_select ".member-term-score", text: /100\/100/
+    assert_select ".member-term-score", "100%"
     assert_not_includes response.body, @excluded.data.fetch("summary")
     @selection.publish!(@stage, @output.merge("groups" => [ @group.merge("heading" => "Replace pipes on one block") ]).to_json, correction: true)
     get member_path(@jordan)

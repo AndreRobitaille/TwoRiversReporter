@@ -1,0 +1,25 @@
+<details class="promise-method">
+  <summary>How we score campaign promises</summary>
+  <dl>
+    <dt>One point</dt><dd>The record shows the promised result. That can be a city service residents received or a specific action the member promised to take, such as introducing a measure.</dd>
+    <dt>Half a point for progress</dt><dd>A documented city milestone or a member’s motion, vote or other action moved the proposal forward. Each position earns credit once. The finding names the member’s role when the record establishes it.</dd>
+    <dt><%= CouncilProfiles::PromiseFollowThrough.point_label("contrary") %></dt><dd>The member took a documented action that materially opposed their campaign position.</dd>
+    <dt>Minus half a point</dt><dd>The member missed a recorded chance to act or the original effort fell short.</dd>
+    <dt>Open positions</dt><dd>Each open position costs up to half a point in proportion to the term elapsed. Halfway through the term it costs a quarter point. With unknown term dates the time deduction is zero.</dd>
+    <dt>Zero points</dt><dd>The member was outvoted and the record shows no further progress toward the promised outcome.</dd>
+    <% if pace.rating(score) %>
+      <dt>Term pace</dt><dd>We compare the net score with the share of the term elapsed. Green meets an even pace, amber trails by up to 10 percentage points, and red trails by more. At term end, any outstanding promise leaves the record short. Individual projects can have different deadlines.</dd>
+    <% end %>
+  </dl>
+  <p><%= CouncilProfiles::PromiseFollowThrough.format_points(score.net_points) %> net points across <%= pluralize(score.total, "assessed position") %>. We divide net points by assessed positions and multiply by 100. The score stops at zero. Positions awaiting review are unscored. Findings reviewed <%= report.generated_at.to_date.to_fs(:long) %>.<% if pace.rating(score) %> Term runs <%= report.term_started_on.to_fs(:long) %> – <%= pace.ends_on.to_fs(:long) %>.<% end %></p>
+  <% deductions = promise_deductions(groups, score) %>
+  <% if deductions.any? %>
+    <ul class="score-deductions" aria-label="Point deductions">
+      <% deductions.each do |points, caption, target| %>
+        <li><%= link_to target, data: { turbo: false } do %>
+          <strong><%= CouncilProfiles::PromiseFollowThrough.format_points(points) %></strong><span><%= caption %></span>
+        <% end %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</details>

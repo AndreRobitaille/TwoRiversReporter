@@ -48,7 +48,8 @@ class CampaignCityOutcomeTest < ActionDispatch::IntegrationTest
     assert_equal findings, report.reload.promise_assessments
     assert_equal calls + 1, @calls.size
     get member_path(@jordan)
-    assert_select ".member-term-score", text: /100\/100/
+    assert_select ".member-term-score", "100%"
+    assert_select ".score-lead", "Open promises lower the score over time."
     assert_select "#promise-group-city_result", text: /City delivered the outcome/
     assert_select "#promise-group-city_result a[href=?]", @document.source_url
     assert_select "#promise-group-city_result blockquote", text: @quote
@@ -90,9 +91,9 @@ class CampaignCityOutcomeTest < ActionDispatch::IntegrationTest
     report = CouncilTermSummary.create!(member: @jordan, term_started_on: @period.started_on, generated_at: Time.current,
       sentences: evidence.sourced_overview([]), promise_assessments: [ finding ])
     get member_path(@jordan)
-    assert_select ".member-term-score", text: %r{50/100}
-    assert_select "#promise-group-city_progress .outcome-points", "0.5 points"
-    assert_select ".score-lead", text: /1 position with partial credit/
+    assert_select ".member-term-score", "50%"
+    assert_select "#promise-group-city_progress .outcome-label", "City made progress"
+    assert_select ".promise-method:not([open])", text: /0\.5 net points across 1 assessed position/
 
     # An earlier losing vote and a later city milestone describe one position.
     report.update!(promise_assessments: [ finding.merge("status" => "blocked") ])

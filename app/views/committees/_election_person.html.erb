@@ -3,7 +3,7 @@
   <% withdrawn = ResidentContent::ElectionPublication.current.withdrawn?(@election.election_on, name) %>
   <% portrait = @election_portraits[name] unless withdrawn %>
   <% image = image_tag(candidate_portrait_path(portrait, v: portrait.image_key), alt: "", class: "candidate-photo") if portrait %>
-  <% row = safe_join([tag.span(name), image].compact) %>
+  <% row = safe_join([image, tag.span(name)].compact) %>
   <% if member_id && !withdrawn %>
     <%= link_to row, member_path(member_id), class: "election-person-row" %>
   <% elsif !withdrawn && @election.candidates.key?(name) %>

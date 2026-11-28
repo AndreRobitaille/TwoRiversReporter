@@ -26,11 +26,14 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
       visit committee_path(council.slug)
       assert_selector "#current-members a[href='#{profile}']"
       assert_selector "#spring-election details:not([open]) > summary", text: "Spring 2027 Council election"
+      assert_selector "#spring-election summary", text: "Election Day · April 6"
+      assert_selector "#spring-election summary", text: "Show election details"
       assert_operator find("#spring-election").native.rect.y, :<, find("#current-members").native.rect.y
       assert_no_selector "#spring-election .election-timeline"
-      find("#spring-election summary").send_keys(:enter)
+      find("#spring-election summary", text: "Show election details").send_keys(:enter)
       assert_selector "#spring-election a[href='#{profile}']", text: member.name
-      find("#spring-election summary").click
+      find("#spring-election summary", text: "Hide election details").click
+      assert_selector "#spring-election summary", text: "Show election details"
       assert_no_selector "#spring-election .election-timeline"
 
       visit root_path
@@ -50,6 +53,7 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
       page.driver.browser.manage.window.resize_to(1280, 900)
       visit committee_path(council.slug)
       assert_selector "#spring-election h2", text: "Spring 2027 Council election"
+      assert_selector "#spring-election .council-election-date", text: "Election Day · April 6"
       assert_selector "#spring-election a[href='#{profile}']"
       assert_no_selector "#spring-election summary"
     end

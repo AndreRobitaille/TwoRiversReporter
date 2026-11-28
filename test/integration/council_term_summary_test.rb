@@ -227,7 +227,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     assert_select "#promise-group-pending_review .promise-wording blockquote"
     assert_select ".promise-meter", count: 0
     assert_not_includes response.body, "An unsupported reversal"
-    assert_includes response.body, "0 of 1 campaign positions assessed"
+    assert_select ".term-assessment-coverage a[href='#promise-group-pending_review']", "1 promise still to check"
 
     receipt = PromptRun.where(source: @bittner, prompt_template_key: "summarize_council_term").sole
     review = CouncilProfiles::TermAssessmentDraft.new(summary, @evidence, receipt)
@@ -269,17 +269,18 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
       prepared_transcript: { "segments" => segments })
     clip = "#{@source.source_url}&t=2887s"
     get member_path(@bittner)
-    assert_select ".profile-reading-layout > #campaign-record + .council-work + #promise-index + #campaign-answers h2", "Did Bittner Answer?"
+    assert_select ".profile-reading-layout > .profile-sidebar > #campaign-answers h2", "Did Bittner Answer?"
+    assert_select ".profile-reading-layout > #promise-index"
     assert_select "#campaign-answers .campaign-answer", count: 1 do
       assert_select ".campaign-answer-label", "Evasive answer"
       assert_select "a[href=?]", clip
-      assert_select "a[href=?]", "#{@source.source_url}&t=2916s", text: "Answer at 48:36"
+      assert_select "a[href=?]", "#{@source.source_url}&t=2916s", text: "Watch the answer at 48:36"
       assert_select "details.campaign-answer-captions", text: /#{Regexp.escape(segments.last.fetch("text"))}/
     end
     assert_select ".promise-report .campaign-answer", count: 0
     CouncilTermSummary.sole.destroy!
     get member_path(@bittner)
-    assert_select ".profile-reading-layout > .council-work ~ #campaign-answers", count: 1
+    assert_select ".profile-sidebar > .council-work ~ #campaign-answers", count: 1
     get campaign_member_path(@bittner)
     assert_select ".campaign-answer-captions", text: /#{Regexp.escape(segments.last.fetch("text"))}/
 
@@ -351,16 +352,15 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     assert_equal 1, @calls.size
     assert_not_includes @calls.sole.fetch(:messages).last.fetch(:content), @excluded.data.fetch("summary")
     get member_path(@bittner)
-    assert_select ".score-lead", text: /0 documented results.*1 assessed position.*1 open.*87%/m
+    assert_select ".score-lead", "Open promises lower the score over time."
     assert_select ".promise-report[data-pace=red] .term-clock meter[value='87']"
-    assert_select ".member-term-score", text: /0\/100/
-    assert_select ".score-deductions a[href='#promise-group-unresolved']", text: /−0.43.*1 open position/
+    assert_select ".member-term-score", "0%"
+    assert_select ".promise-method:not([open]) .score-deductions a[href='#promise-group-unresolved']", text: /−0.43.*1 open position/
     assert_select ".term-digest a", count: 0
     assert_select "meter[min='0'][max='100'][value='0']"
     assert_select "#promise-index section.promise-group[data-status=unresolved]" do
       assert_select "h3 .outcome-count", "1"
-      assert_select "h3 .outcome-label", "Open in the public record"
-      assert_select ".outcome-points", count: 0
+      assert_select "h3 .outcome-label", "We can’t tell if the promise was kept"
       assert_select "details#promise-1:not([open])" do
         assert_select "summary .promise-title", text: "Form a council growth committee"
         assert_select "summary .promise-excerpt", text: /no action to form the proposed committee/
@@ -386,7 +386,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
   end
 
   test "the campaign and full record links work before publication and respect private access on every route" do
-    assert_no_queries_match(/FROM "(?:votes|meeting_documents|campaign_action_reviews|council_issue_reviews)"/) do
+    assert_no_queries_match(/FROM "(?:meeting_documents|campaign_action_reviews|council_issue_reviews)"/) do
       get member_path(@bittner)
     end
     campaign = css_select(".profile-campaign-link").sole["href"]
@@ -458,11 +458,11 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     report.update!(promise_assessments: [ finding ])
 
     get member_path(@bittner)
-    assert_select ".member-term-score", text: /0\/100 promise score/
+    assert_select ".member-term-score", "0%"
     assert_select ".promise-meter meter[min='0'][max='100'][value='0']"
     assert_select ".promise-method", text: /−2.5 net points across 1 assessed position/
     assert_select ".score-deductions a[href='#promise-1']", text: /−2.5.*Reversal/
-    assert_select ".promise-group[data-status=contrary] .outcome-points", "−2.5 points"
+    assert_select ".promise-group[data-status=contrary] .outcome-label", "Acted against the promise"
     assert_select "#promise-1 .promise-reason", finding.fetch("reason")
   end
 
