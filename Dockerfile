@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1@sha256:7b32114e84ca21aeb2d6f871a0b62b3a0762193f75d9afd048ee4cbe889f3148
+# syntax=docker/dockerfile:1@sha256:5ced2b5924f16646d161345ccad27201d92ad077c3037ad9eff7b630528fbf12
 # check=error=true
 
 # This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
@@ -8,14 +8,14 @@
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version
-ARG RUBY_VERSION=4.0.9
-ARG RUBY_IMAGE_DIGEST=sha256:243a066707bcb16e214840d374ae01a886a7fba374bde795834efee4a752b479
+ARG RUBY_VERSION=4.0.10
+ARG RUBY_IMAGE_DIGEST=sha256:ccc1edd476db7b9ac55a25140cbb31b9f8a2cd0499e83077244833dc82a20c36
 FROM docker.io/library/ruby:$RUBY_VERSION-slim@$RUBY_IMAGE_DIGEST AS base
 
 ARG DENO_VERSION=2.9.8
 ARG DENO_SHA256=e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609
-ARG YT_DLP_VERSION=2026.10.26
-ARG YT_DLP_SHA256=767ba9dce7052aa196f8b12652f433d76de128ba168966fa84b6394d5e6c6795
+ARG YT_DLP_VERSION=2026.11.23
+ARG YT_DLP_SHA256=249ddb058234276bc449b9cd9492aad9f133bda5923c61a9e39983ae114ef17d
 
 # Rails app lives here
 WORKDIR /rails
