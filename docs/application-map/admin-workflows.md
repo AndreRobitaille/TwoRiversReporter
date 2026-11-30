@@ -363,13 +363,18 @@ assertions below are candidate acceptance criteria based on the user's brief.
 - **Start / data:** current SiteSetting/default-open absence; redirect source and
   relative destination with supported 301/302/307/308 status; cached prior responses.
 - **Action:** Access Mode → choose/save; or Redirects → create/edit/delete.
-- **Required state / visible outcome:** mode applies next request with RES-11
-  boundaries and audit; invalid mode does not persist. Valid redirect affects
+- **Required state / visible outcome:** the saved mode applies to the next
+  navigation with RES-11 boundaries and an audit event. The form explains
+  the effects on readers, application invitations, and direct application links.
+  Invalid mode does not persist. Valid redirect affects
   GET/HEAD source and correct destination; invalid/self/external destination rejected.
 - **Next:** test anonymous/member/crawler representations and old URLs; delete
   invalidates redirect cache. Mode never changes Account/Admin eligibility.
 - **Failure variants:** stale cache, withheld metadata, redirect loop/chain,
   mutation URL unexpectedly redirected, typo/unsupported code. Redirect `show` is absent (V-02).
+- **Check:** [AccessModeJourneyTest](../../test/system/access_mode_journey_test.rb)
+  saves both modes through the admin form while a separate reader moves
+  between the article and topic list with browser Back and Forward.
 - **Observed:** [SiteSettingsController](../../app/controllers/admin/site_settings_controller.rb),
   [RedirectsController](../../app/controllers/admin/redirects_controller.rb),
   [Redirect](../../app/models/redirect.rb), [middleware](../../lib/middleware/redirect_middleware.rb).

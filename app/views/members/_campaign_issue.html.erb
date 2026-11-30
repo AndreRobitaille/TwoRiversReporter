@@ -1,16 +1,18 @@
 <% comparisons = campaign_issue_actions(issue) %>
 <% statement = comparisons.first&.first || issue.fetch(:statements).first %>
-<details class="member-campaign-issue" <%= "open" if expanded %> data-campaign-topic="<%= issue.fetch(:topic).id %>">
+<% topic = issue.fetch(:topic) %>
+<% disclosure_key = "issue-#{election}-#{topic.id}" %>
+<details class="member-campaign-issue" <%= "open" if expanded %> data-campaign-topic="<%= topic.id %>" data-disclosure-history-key="<%= disclosure_key %>">
   <summary class="member-campaign-summary">
-    <span><%= topic_title_case(issue.fetch(:topic).canonical_name) %></span>
+    <span><%= topic_title_case(topic.canonical_name) %></span>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>
   </summary>
-  <%= render "campaign_comparison", statement: statement, actions: comparisons.first&.last || [] %>
+  <%= render "campaign_comparison", statement: statement, actions: comparisons.first&.last || [], disclosure_key: disclosure_key %>
   <% if comparisons.size > 1 %>
-    <details class="member-campaign-context">
+    <details class="member-campaign-context" data-disclosure-history-key="<%= disclosure_key %>-more-positions">
       <summary>More positions and <%= comparisons.any? { |_statement, actions| actions.any? { |action| action[:kind] } } ? "records" : "decisions" %> (<%= comparisons.size - 1 %>)</summary>
       <% comparisons.drop(1).each do |matched_statement, actions| %>
-        <%= render "campaign_comparison", statement: matched_statement, actions: actions %>
+        <%= render "campaign_comparison", statement: matched_statement, actions: actions, disclosure_key: disclosure_key %>
       <% end %>
     </details>
   <% end %>

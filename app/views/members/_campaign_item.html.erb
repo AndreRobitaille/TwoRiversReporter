@@ -1,11 +1,12 @@
-<details class="member-campaign-issue" id="<%= campaign_item_anchor(election, item) %>" <%= "open" if expanded %> data-campaign-proposal>
+<% anchor = campaign_item_anchor(election, item) %>
+<details class="member-campaign-issue" id="<%= anchor %>" <%= "open" if expanded %> data-campaign-proposal data-disclosure-history-key="<%= anchor %>">
   <summary class="member-campaign-summary">
     <span><%= item.fetch(:heading) %><span class="member-campaign-qualification"><%= item.fetch(:kind) %></span></span>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>
   </summary>
   <% records = item.fetch(:statements) %>
   <% actions = campaign_item_actions(item) %>
-  <%= render "campaign_comparison", statement: records.first, actions: actions, item: item %>
+  <%= render "campaign_comparison", statement: records.first, actions: actions, item: item, disclosure_key: anchor %>
   <% reports = item.fetch(:reports, []) %>
   <% if reports.any? %>
     <h4 class="member-campaign-activity-heading">From the public record</h4>

@@ -29,6 +29,7 @@ class CampaignActionJourneysTest < ApplicationSystemTestCase
       assert_current_path meeting_path(@vote.motion.meeting)
       page.go_back
       assert_selector "[data-campaign-action='#{@vote.id}']"
+      assert_selector "#{actions} blockquote", text: @quote
       assert_no_selector "[data-campaign-actions-for='#{@broad.id}']", visible: :all
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
       page.refresh

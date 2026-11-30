@@ -35,6 +35,10 @@
   </div>
 
   <p class="auth-footnote">
-    New here? <%= link_to "Apply for an account", new_application_path %>.
+    <% if site_gated? %>
+      New here? <%= link_to "Apply for an account", new_application_path %>.
+    <% else %>
+      Reading is public.
+    <% end %>
   </p>
 </div>

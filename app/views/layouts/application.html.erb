@@ -12,6 +12,8 @@
 
     <title><%= page_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%# Browser history must request the current access mode before showing a page again. %>
+    <meta name="turbo-cache-control" content="no-cache">
     <meta name="description" content="<%= page_description %>">
     <link rel="canonical" href="<%= page_url %>">
     <link rel="describedby" type="text/plain" href="/llms.txt">
@@ -116,7 +118,7 @@
               <%= link_to "Sign out", public_session_path, data: { turbo_method: :delete } %>
             <% else %>
               <%= link_to "Sign in", new_public_session_path, class: ("active" if current_path == "sessions") %>
-              <%= link_to "Apply", new_application_path, class: ("active" if current_path == "applications") %>
+              <%= link_to "Apply", new_application_path, class: ("active" if current_path == "applications") if site_gated? %>
             <% end %>
           </nav>
         </div>

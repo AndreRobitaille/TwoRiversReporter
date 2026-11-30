@@ -1223,6 +1223,10 @@ intentionally not duplicated here.
 
 Admin surfaces are unaffected by `access_mode` in both modes.
 
+The saved mode applies on the next navigation. The public layout opts out
+of Turbo page snapshots so Back and Forward request the current reporting,
+navigation links, and access guidance from the server.
+
 ### The invariant
 
 **Withheld content is never rendered to an unverified anonymous visitor.**
@@ -1240,10 +1244,18 @@ or a meta description from content the page displayed at the time the
 helper was written — a justification that expired silently when the page
 changed.
 
-Views and helpers gate on one predicate, `gated_for_visitor?`, and two
-shared primitives — a `teaser` truncation helper and a `shared/_gate`
-sign-in prompt partial. They never branch on authentication state or
-`SiteSetting` directly; the predicate is the only seam.
+Views and helpers gate withheld reporting on one predicate,
+`gated_for_visitor?`, and two shared primitives, a `teaser` truncation
+helper and a `shared/_gate` sign-in prompt partial. They never branch
+on authentication state or `SiteSetting` directly.
+
+Application invitations are separate from that gate. The public header,
+the sign-in page, and the Account page use `site_gated?`, the existing
+site-wide access-mode predicate. They do not use `gated_for_visitor?`,
+because a signed-in Account page is never a gated visitor. Open mode
+hides those invitations and the sign-in page says that reading is
+public. Gated mode keeps the existing invitation wording. The
+application URL stays reachable by a direct link.
 
 ### Verified crawler access
 
@@ -1279,6 +1291,13 @@ Public `/llms.txt` provides a small site guide with stable navigation, source
 and access guidance, and a sitemap link. HTML links to it with `describedby`.
 It is discovery metadata and grants no access. `robots.txt` advertises the
 sitemap and permits the supported reporting identities while excluding admin.
+It does not disallow application paths. Its comment does not say that full
+reporting always requires server-side verification. The access mode decides
+who sees full reporting. Every application response sends
+`X-Robots-Tag: noindex, follow`, including the new form, the submitted
+confirmation, the emailed edit form, a validation-error re-render, and an
+invalid or expired link, so a crawler can fetch the page and read that
+instruction. Application URLs stay out of the sitemap.
 Both public text files refresh after an hour with conditional revalidation;
 the production asset cache lifetime does not apply to these stable URLs.
 
@@ -1338,6 +1357,14 @@ per member is affordable at this scale and is the point.
 Administrators are created only by other administrators, never through
 the application flow, and the application is the only self-service
 route into the system.
+
+While the site is open, the public header, the sign-in page, and the
+Account page do not invite a new application. The sign-in page says
+that reading is public. Gated mode keeps those invitations and their
+wording. Neither mode changes who can hold an account, how sign-in,
+passkeys, settings, or API credentials work, or the access mode itself.
+The application flow is not a general API registration and it does not
+request administrative privileges.
 
 ### Constraints
 
