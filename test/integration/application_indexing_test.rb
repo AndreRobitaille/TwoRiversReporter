@@ -198,16 +198,22 @@ class ApplicationIndexingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "sitemap xml does not list application urls in open or anonymous gated mode" do
+  test "the admin switch updates public reporting and discovery while application pages keep their indexing policy" do
     set_access_mode("open")
-    get sitemap_path
-    assert_response :success
-    assert_not_includes response.body, "/applications"
+    topic = Topic.create!(name: "Harbor Survey", status: "approved")
+    topic.create_topic_briefing!(headline: "A drainage survey will inform repairs on the harbor walk", generation_tier: "full",
+      editorial_content: "Staff budgeted for a second drainage survey.")
+    admin = User.create!(email_address: "access-mode-http-admin@example.com", status: "active", admin: true)
+    sign_in_as_admin(admin)
+    visitor = open_session
+    etag = assert_reader_mode(visitor, topic, "open")
 
-    set_access_mode("gated")
-    get sitemap_path
-    assert_response :success
-    assert_not_includes response.body, "/applications"
+    %w[gated open].each do |mode|
+      patch admin_site_settings_path, params: { site_setting: { access_mode: mode } }
+      assert_redirected_to admin_site_settings_path
+      assert_equal mode, SiteSetting.access_mode
+      etag = assert_reader_mode(visitor, topic, mode, previous_etag: etag)
+    end
   end
 
   test "robots.txt does not disallow applications and drops the verification sentence" do
@@ -220,6 +226,50 @@ class ApplicationIndexingTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+    def assert_reader_mode(visitor, topic, mode, previous_etag: nil)
+      gated = mode == "gated"
+      visitor.get topic_path(topic), headers: { "If-None-Match" => previous_etag }.compact
+      visitor.assert_response :success
+      etag = visitor.response.headers["ETag"]
+      headline = topic.topic_briefing.headline
+      reporting = topic.topic_briefing.editorial_content
+      if gated
+        assert_includes visitor.response.headers["Cache-Control"], "no-store"
+        assert_not_includes visitor.response.body, headline
+        assert_not_includes visitor.response.body, reporting
+      else
+        assert_predicate etag, :present?
+        visitor.assert_select "meta[property='og:description'][content=?]", headline
+        assert_includes visitor.response.body, reporting
+      end
+      visitor.assert_select "meta[name='robots'][content*='noindex']", count: 0
+      assert_no_match(/noindex/i, visitor.response.headers["X-Robots-Tag"].to_s)
+
+      visitor.get new_public_session_path
+      visitor.assert_response :success
+      visitor.assert_select ".auth-footnote", text: gated ? "New here? Apply for an account." : "Reading is public."
+      visitor.get about_path
+      visitor.assert_response :success
+      visitor.assert_select "#getting-access a[href=?]", new_application_path, count: gated ? 1 : 0
+
+      visitor.get new_application_path
+      visitor.assert_response :success
+      assert_equal "noindex, follow", visitor.response.headers["X-Robots-Tag"]
+
+      visitor.get sitemap_path
+      visitor.assert_response :success
+      assert_includes visitor.response.headers["Cache-Control"], "no-store"
+      urls = Nokogiri::XML(visitor.response.body).xpath("//*[local-name()='loc']").map(&:text)
+      if gated
+        assert_equal [ root_url, about_url ], urls
+      else
+        assert_includes urls, topic_url(topic)
+      end
+      assert urls.none? { |url| URI.parse(url).path.start_with?("/applications") }
+
+      etag
+    end
 
     def pending_applicant(email)
       user = User.create!(email_address: email, status: "pending", disabled_at: Time.current)

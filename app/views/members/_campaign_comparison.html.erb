@@ -19,7 +19,7 @@
         <% end %>
       </details>
     <% end %>
-    <details class="member-campaign-context member-campaign-supporting">
+    <details class="member-campaign-context member-campaign-supporting" data-disclosure-history-key="<%= disclosure_key %>-supporting-<%= statement.id %>">
       <summary>Supporting details</summary>
       <% actions.each do |action| %>
         <%= render(action[:vote] ? "campaign_action_evidence" : "campaign_issue_evidence_source", action: action) %>

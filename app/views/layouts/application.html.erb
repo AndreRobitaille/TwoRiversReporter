@@ -12,6 +12,8 @@
 
     <title><%= page_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%# Browser history must request the current access mode before showing a page again. %>
+    <meta name="turbo-cache-control" content="no-cache">
     <meta name="description" content="<%= page_description %>">
     <link rel="canonical" href="<%= page_url %>">
     <link rel="describedby" type="text/plain" href="/llms.txt">

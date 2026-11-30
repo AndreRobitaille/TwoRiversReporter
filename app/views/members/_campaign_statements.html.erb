@@ -1,5 +1,5 @@
 <%= gated_content do %>
-  <section class="member-article-section" id="campaign-record">
+  <section class="member-article-section" id="campaign-record" data-controller="disclosure-history" data-action="toggle->disclosure-history#remember:capture">
     <div class="home-section-header">
       <%= render "shared/atom_marker" %>
       <h2 class="section-label" id="campaign-record-heading">What they ran on</h2>
@@ -21,7 +21,7 @@
       <% if issues.any? %>
         <div class="member-campaign-list">
           <% issues.each_with_index do |issue, index| %>
-            <%= render "campaign_issue", issue: issue, expanded: platform.items.empty? && index.zero? %>
+            <%= render "campaign_issue", issue: issue, election: election, expanded: platform.items.empty? && index.zero? %>
           <% end %>
         </div>
       <% end %>

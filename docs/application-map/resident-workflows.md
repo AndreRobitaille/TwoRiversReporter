@@ -675,8 +675,13 @@ the same snapshot. Those future results assume the stored activity stays fixed.
 - **Required state / visible outcome:** pages stay reachable; full content appears
   only for the allowed audience. Withheld content/identity cannot appear in DOM,
   attributes, metadata, share payload, inline JSON, alternate format or result shape.
-- **Next:** prior full responses cannot reappear for a newly anonymous/gated
-  audience. Crawler permission does not unlock Account/Admin or authenticate API.
+- **Next:** Turbo history navigation requests the current page so a prior
+  full response cannot reappear for a newly gated anonymous reader. Crawler
+  permission does not unlock Account/Admin or authenticate API.
+- **Check:** [AccessModeJourneyTest](../../test/system/access_mode_journey_test.rb)
+  covers browser history after both saves. [ApplicationIndexingTest](../../test/integration/application_indexing_test.rb)
+  covers the following HTTP requests for reporting, sign-in, About, a direct
+  application link, and the sitemap across the same transitions.
 - **Failures to detect:** spoofed crawler identity/IP/proxy, expired feed, stale
   cache/conditional response, rotating topic cap, hidden-text search oracle.
 - **Observed:** [SiteAccess](../../app/controllers/concerns/site_access.rb),

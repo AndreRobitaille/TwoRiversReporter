@@ -71,3 +71,56 @@ bundler-audit, importmap audit, and Brakeman (0 warnings) all passed.
 The one skip is `PromptRunTest`, "No meeting fixture available". It is
 outside the new indexing tests. Those files reported 0 skips when run
 on their own.
+
+## Admin round-trip follow-up
+
+Local changes on PR #355 head `20741c4cc9a3c78324c05ae1a4274137e60bf234` used
+Ruby 4.0.9, PostgreSQL 18.6, and Chromium 155.0.8059.84. The database was
+disposable and held synthetic records. The browser used separate admin and
+anonymous sessions. The admin signed in by a captured email link and had a
+synthetic passkey record for admin eligibility.
+
+[AccessModeJourneyTest](../../test/system/access_mode_journey_test.rb) saved
+Public to Gated and back through the admin form. The reader used Back and
+Forward between a topic and the topic list. The article and Apply link followed
+the saved mode. The focused browser run passed with 1 test and 38 assertions.
+Removing the public layout's Turbo `no-cache` directive restored the old full
+article after the switch to Gated and failed the expected gate assertion. The
+directive was restored before running the browser suite again.
+
+[CampaignActionJourneysTest](../../test/system/campaign_action_journeys_test.rb)
+exposed a regression when the fresh response closed the campaign evidence
+the reader had opened before following a meeting link. The campaign view now
+keeps open and closed choices in the browser history entry. Back applies those
+choices to the fresh response. A full refresh uses the server's defaults.
+
+[ApplicationIndexingTest](../../test/integration/application_indexing_test.rb)
+used the admin update endpoint and a separate anonymous HTTP session. It
+checked a conditional request with the old public ETag, reporting content and
+metadata, sign-in and About guidance, `noindex, follow` on the direct
+application form, and sitemap membership and caching across the same saves.
+
+```sh
+PARALLEL_WORKERS=1 bin/rails test \
+  test/integration/application_indexing_test.rb \
+  test/integration/application_layout_auth_state_test.rb \
+  test/views/settings_profile_show_test.rb \
+  test/controllers/applications_controller_test.rb \
+  test/controllers/settings/profile_controller_test.rb \
+  test/controllers/settings/api_keys_controller_test.rb \
+  test/controllers/admin/site_settings_controller_test.rb \
+  test/controllers/admin/audit_events_test.rb \
+  test/controllers/anonymous_leak_sweep_test.rb \
+  test/controllers/about_gating_test.rb \
+  test/controllers/seo_markup_test.rb \
+  test/controllers/sitemaps_controller_test.rb \
+  test/controllers/google_crawler_access_test.rb \
+  test/integration/campaign_action_matching_test.rb
+```
+
+The focused application run passed with 144 tests and 1,626 assertions.
+`bin/rails test:system` passed with 57 tests and 1,632 assertions. Both had
+zero failures, errors, or skips. `bin/rubocop` reported no offenses across
+1,012 files. `node --check app/javascript/controllers/disclosure_history_controller.js`
+passed. The browser evidence covers Turbo history. Production, live crawler
+requests, and WebAuthn ceremonies were outside this follow-up.

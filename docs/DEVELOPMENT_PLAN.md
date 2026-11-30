@@ -1223,6 +1223,10 @@ intentionally not duplicated here.
 
 Admin surfaces are unaffected by `access_mode` in both modes.
 
+The saved mode applies on the next navigation. The public layout opts out
+of Turbo page snapshots so Back and Forward request the current reporting,
+navigation links, and access guidance from the server.
+
 ### The invariant
 
 **Withheld content is never rendered to an unverified anonymous visitor.**
