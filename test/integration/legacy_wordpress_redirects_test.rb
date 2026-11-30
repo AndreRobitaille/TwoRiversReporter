@@ -6,12 +6,12 @@ class LegacyWordpressRedirectsTest < ActionDispatch::IntegrationTest
     "/are-we-working-on-the-right-things" => "/committees/city-council",
     "/category/city-council-meeting" => "/committees/city-council",
     "/category/city-council" => "/committees/city-council",
-    "/category" => "/committees",
-    "/weekly-recap-feb-2-2025" => "/meetings",
-    "/airbnb-council-work-session-feb-24-2025" => "/committees/city-council",
+    "/category" => "/topics",
+    "/weekly-recap-feb-2-2025" => "/meetings/archive",
+    "/airbnb-council-work-session-feb-24-2025" => "/meetings/357",
     "/should-threats-and-guesses-shape-two-rivers-future" => "/committees/city-council",
-    "/city-council-meeting-mar-3-2025" => "/committees/city-council",
-    "/city-council-meeting-dec-15-2024" => "/committees/city-council",
+    "/city-council-meeting-mar-3-2025" => "/meetings/358",
+    "/city-council-meeting-dec-15-2024" => "/meetings/archive/2024/12",
     "/another-city-manager-yes-man" => "/committees/city-council",
     "/league-of-women-voters-candidate-forum-2025" => "/committees/city-council",
     "/what-to-expect-at-town-halls" => "/meetings",
@@ -19,12 +19,19 @@ class LegacyWordpressRedirectsTest < ActionDispatch::IntegrationTest
   }.freeze
 
   setup do
-    Committee.create!(
-      name: "City Council",
-      slug: "city-council",
-      committee_type: "city",
-      status: "active"
-    )
+    Committee.find_or_create_by!(slug: "city-council") do |committee|
+      committee.name = "City Council"
+      committee.committee_type = "city"
+      committee.status = "active"
+    end
+    Meeting.create!([
+      { id: 357, body_name: "City Council Work Session", starts_at: Time.zone.local(2025, 2, 24, 18),
+        detail_page_url: "https://example.com/council/2025-02-24" },
+      { id: 358, body_name: "City Council", starts_at: Time.zone.local(2025, 3, 3, 18),
+        detail_page_url: "https://example.com/council/2025-03-03" },
+      { body_name: "City Council", starts_at: Time.zone.local(2024, 12, 16, 18),
+        detail_page_url: "https://example.com/council/2024-12-16" }
+    ])
     AddMoreLegacyWordpressRedirects.new.migrate(:up)
   end
 
@@ -36,19 +43,19 @@ class LegacyWordpressRedirectsTest < ActionDispatch::IntegrationTest
       assert_equal destination, response.headers["Location"]
 
       follow_redirect!
-      assert_response :success
+      assert_response :ok
       assert_no_noindex
     end
   end
 
-  test "a category path with a query string redirects once to the committee directory" do
-    get "/category/?ref=old"
+  test "the category root without a trailing slash redirects to the topics index" do
+    get "/category?ref=old"
 
     assert_response :moved_permanently
-    assert_equal "/committees", response.headers["Location"]
+    assert_equal "/topics", response.headers["Location"]
 
     follow_redirect!
-    assert_response :success
+    assert_response :ok
     assert_no_noindex
   end
 
