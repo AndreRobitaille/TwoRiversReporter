@@ -1,5 +1,5 @@
 # See https://www.robotstxt.org/robotstxt.html for documentation on how to use the robots.txt file
-# Allow discovery; full reporting still requires server-side verification.
+# Allow discovery. The site access mode decides who sees full reporting.
 User-agent: Googlebot
 User-agent: Google-InspectionTool
 User-agent: bingbot

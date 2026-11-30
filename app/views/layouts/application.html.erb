@@ -116,7 +116,7 @@
               <%= link_to "Sign out", public_session_path, data: { turbo_method: :delete } %>
             <% else %>
               <%= link_to "Sign in", new_public_session_path, class: ("active" if current_path == "sessions") %>
-              <%= link_to "Apply", new_application_path, class: ("active" if current_path == "applications") %>
+              <%= link_to "Apply", new_application_path, class: ("active" if current_path == "applications") if site_gated? %>
             <% end %>
           </nav>
         </div>

@@ -18,10 +18,20 @@ class SettingsProfileShowTest < ActionView::TestCase
   end
 
   test "pending applicant with no application is still invited to apply" do
-    render_profile(User.create!(email_address: "view-pending@example.com", status: "pending"))
+    render_profile(User.create!(email_address: "view-pending@example.com", status: "pending"), site_gated: true)
 
     assert_match(/#{Regexp.escape(INVITATION)}/, rendered)
+    assert_match(/href="#{Regexp.escape(new_application_path)}"/, rendered)
     assert_match(/haven't started a membership application/, rendered)
+  end
+
+  test "pending applicant with no application is not invited when the site is open" do
+    render_profile(User.create!(email_address: "view-pending-open@example.com", status: "pending"), site_gated: false)
+
+    assert_no_match(/#{Regexp.escape(INVITATION)}/, rendered)
+    assert_no_match(/href="#{Regexp.escape(new_application_path)}"/, rendered)
+    assert_match(/haven't started a membership application/, rendered)
+    assert_no_match(/Your account is active/, rendered)
   end
 
   test "an existing application still renders its details, not either message" do
@@ -77,11 +87,10 @@ class SettingsProfileShowTest < ActionView::TestCase
       render_profile(user, application)
     end
 
-    # `current_user` is a controller helper method, so it does not exist on a
-    # bare view test context — define it on the view under test.
-    def render_profile(user, application = nil)
+    def render_profile(user, application = nil, site_gated: false)
       @membership_application = application
       view.define_singleton_method(:current_user) { user }
+      view.define_singleton_method(:site_gated?) { site_gated }
       render template: "settings/profile/show"
     end
 end

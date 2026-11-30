@@ -1,7 +1,23 @@
 require "test_helper"
 
 class ApplicationLayoutAuthStateTest < ActionDispatch::IntegrationTest
-  test "signed out users see sign in and apply links" do
+  test "signed out users see sign in but not apply when the site is open" do
+    SiteSetting.delete_all
+
+    get root_path
+
+    assert_response :success
+    assert_select "nav.site-nav a", text: "Sign in"
+    assert_select "nav.site-nav a", text: "Apply", count: 0
+    assert_select "nav.site-nav a", text: "Account", count: 0
+    assert_select "nav.site-nav a", text: "Admin", count: 0
+    assert_select "nav.site-nav a", text: "Sign out", count: 0
+  end
+
+  test "signed out users see apply when the site is gated" do
+    SiteSetting.delete_all
+    SiteSetting.create!(access_mode: "gated", singleton_guard: 0)
+
     get root_path
 
     assert_response :success

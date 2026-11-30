@@ -2,6 +2,7 @@ class ApplicationsController < ApplicationController
   include Authentication
 
   allow_unauthenticated_access only: %i[new create edit update submitted]
+  before_action { response.headers["X-Robots-Tag"] = "noindex, follow" }
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_application_path, alert: "Try again later." }
   before_action :throttle_application_start!, only: :create
 
