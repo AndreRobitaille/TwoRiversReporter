@@ -690,6 +690,15 @@ the same snapshot. Those future results assume the stored activity stays fixed.
   blocked, duplicate, dissolved and private resources.
 - **Action:** About → source/access links; fetch robots/llms/sitemap; optionally
   follow a deliberately created diagnostic probe or development OG preview.
+- **Legacy addresses:** A former WordPress post or category address in
+  [AddMoreLegacyWordpressRedirects](../../db/migrate/20261130160000_add_more_legacy_wordpress_redirects.rb)
+  redirects once to an indexable page. The category root opens Topics. The
+  February 24 and March 3 posts open their meeting records directly, and the
+  weekly recap opens the meeting archive. The December 15 slug opens the
+  December 2024 archive because the recorded Council meeting was December 16
+  and the original post could not be confirmed as a match. An unknown address
+  returns 404. Tested by
+  [legacy_wordpress_redirects_test.rb](../../test/integration/legacy_wordpress_redirects_test.rb).
 - **Required state / visible outcome:** honest site/access guidance; sitemap respects
   audience and canonical identity. No account/admin/catalog leakage into static guidance.
 - **Next:** links lead to the documented front doors; probe expires and contains
