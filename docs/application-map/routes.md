@@ -240,6 +240,8 @@ Workflows: [RES-02](resident-workflows.md#res-02--browse-active-topics-and-conti
 Source: [applications controller](../../app/controllers/applications_controller.rb).
 Workflows: [AUTH-06](account-workflows.md#auth-06--start-an-application-and-verify-email-p1), [AUTH-07](account-workflows.md#auth-07--submit-and-correct-an-application-p1), [AUTH-08](account-workflows.md#auth-08--receive-a-membership-decision-and-first-access-p1).
 
+Every application response sends `X-Robots-Tag: noindex, follow`. Open mode omits the public Apply invitation. The direct application URL remains routed.
+
 | Verb | Path | Action | Source check |
 | --- | --- | --- | --- |
 | GET | `/applications/submitted(.:format)` | `submitted` | Present |

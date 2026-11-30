@@ -701,6 +701,8 @@ the same snapshot. Those future results assume the stored activity stays fixed.
   [legacy_wordpress_redirects_test.rb](../../test/integration/legacy_wordpress_redirects_test.rb).
 - **Required state / visible outcome:** honest site/access guidance; sitemap respects
   audience and canonical identity. No account/admin/catalog leakage into static guidance.
+  Application URLs stay out of the sitemap. `robots.txt` does not disallow them,
+  and it does not say that full reporting always requires server-side verification.
 - **Next:** links lead to the documented front doors; probe expires and contains
   only synthetic diagnostics; Explore promises no presently implemented research controls.
 - **Failures to distinguish:** obsolete access copy, cached full catalog, missing

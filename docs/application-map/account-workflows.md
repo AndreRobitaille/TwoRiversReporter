@@ -22,8 +22,13 @@ establish that these outcomes actually occur in a browser.
 - **Failures to distinguish:** delivery unavailable, IP limit, address cooldown,
   malformed input; no account-specific browser response or usable token in HTML.
 - **Indexing:** the public sign-in page emits `<meta name="robots" content="noindex">`.
-  The homepage and other public pages stay indexable. `robots.txt` and the sitemap
-  are unchanged, and sign-in eligibility is unchanged. Authenticated step-up at
+  It does not send `X-Robots-Tag: noindex`. In open mode the footnote says
+  "Reading is public." and does not link to an application. In gated mode it
+  still says "New here? Apply for an account." The homepage and other public
+  pages stay indexable. `robots.txt` does not disallow application paths, and
+  its comment no longer says that full reporting always requires server-side
+  verification. The sitemap is unchanged, and sign-in eligibility is unchanged.
+  Authenticated step-up at
   `/reauthentication/new` keeps the layout default. Anonymous requests redirect
   to `/session/new`.
 - **Check:** `SeoMarkupTest#test_sign-in_screens_are_noindex_and_the_home_page_is_not`
@@ -119,7 +124,8 @@ establish that these outcomes actually occur in a browser.
 
 - **Start / data:** unknown deliverable address; compare existing email-pending,
   submitted, active, rejected and disabled account states without disclosing them.
-- **Action:** Apply → submit email → follow the emailed application URL.
+- **Action:** open the application URL directly. In gated mode, the public header
+  also offers Apply. Submit the email, then follow the emailed application URL.
 - **Required state / visible outcome:** eligible application starter becomes a
   pending disabled account with an email-pending application. Correct token opens
   the form; possessing an application URL is not a member session.
@@ -127,6 +133,18 @@ establish that these outcomes actually occur in a browser.
   or duplicate an already submitted application.
 - **Failures to distinguish:** invalid address/token/purpose, wrong application
   identity, unavailable delivery, throttled starts; no applicant data on a generic confirmation.
+- **Indexing:** every application response sends `X-Robots-Tag: noindex, follow`.
+  That includes the new form, the submitted confirmation, a valid emailed edit
+  form, a validation-error re-render, the redirect from a blank start, and an
+  invalid or expired link. Open mode hides Apply in the public header. Gated
+  mode keeps it. The application URL stays reachable by a direct link in both
+  modes. Application paths stay out of the sitemap, and `robots.txt` does not
+  disallow them.
+- **Check:** [ApplicationIndexingTest](../../test/integration/application_indexing_test.rb)
+  covers both access modes, the header on allowed and rejected application
+  responses, account tools, ordinary reporting pages, and sitemap exclusion.
+  The header and open-mode Apply faults are recorded in
+  [application indexing](application-indexing-2026-11-30.md).
 - **Observed:** [ApplicationsController](../../app/controllers/applications_controller.rb)
   new/create/edit; application-purpose [MagicLink](../../app/models/magic_link.rb).
   Form GET does not consume the application token.
@@ -175,6 +193,9 @@ establish that these outcomes actually occur in a browser.
 - **Action:** Account → Profile, then use Account tabs.
 - **Required state / visible outcome:** own normalized account/profile/application
   data only; page is read-only and does not imply editable personal details.
+  An active account is not invited to apply in either access mode. Open mode
+  also omits "Start an application" when no application exists. Gated mode
+  keeps that link for a non-active account with no application.
 - **Next:** Security and API keys are reachable; a different account cannot select
   or obtain this account's private profile by changing parameters.
 - **Failures to detect:** wrong application's details, nil-history crash,

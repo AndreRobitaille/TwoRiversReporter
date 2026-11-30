@@ -14,6 +14,10 @@ the retained response without another paid call.
 
 Baseline: **2026-10-10**, checkout `0849dfc34fdb9db0a3fdd22640ee87a2d4f298cb`.
 
+The [November 30 application indexing check](application-indexing-2026-11-30.md)
+records `noindex, follow` on application responses, open-mode invitation
+removal, and the corrected `robots.txt` comment.
+
 This map describes Two Rivers Reporter's resident website, account system,
 administrative interfaces, resident API, and the background work that changes
 what readers see. It is the discovery/documentation foundation for independent
