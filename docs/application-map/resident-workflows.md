@@ -690,6 +690,11 @@ the same snapshot. Those future results assume the stored activity stays fixed.
   blocked, duplicate, dissolved and private resources.
 - **Action:** About → source/access links; fetch robots/llms/sitemap; optionally
   follow a deliberately created diagnostic probe or development OG preview.
+- **Legacy addresses:** A former WordPress post or category address in
+  [AddMoreLegacyWordpressRedirects](../../db/migrate/20261130160000_add_more_legacy_wordpress_redirects.rb)
+  redirects once to the City Council page, the committee directory, or the
+  meetings list. An unknown address still returns 404. Tested by
+  [legacy_wordpress_redirects_test.rb](../../test/integration/legacy_wordpress_redirects_test.rb).
 - **Required state / visible outcome:** honest site/access guidance; sitemap respects
   audience and canonical identity. No account/admin/catalog leakage into static guidance.
 - **Next:** links lead to the documented front doors; probe expires and contains
