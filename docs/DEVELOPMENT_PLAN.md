@@ -1179,6 +1179,9 @@ Topic navigation follows these principles:
 - **Topic cards are the primary discovery path.** The same card partial
   (`topics/_topic_card`) is used on the homepage, topics index, and
   meeting pages. Clicking any card goes to `/topics/:id`.
+- **Topics browsing includes approved active and recurring topics with linked agenda items.**
+  What Matters Now ranks topics with activity in the past 30 days by resident
+  impact, then recency. The remaining list is ordered by most recent activity.
 - **Meeting pages bridge to topics via the "Issues in This Meeting"
   section** placed after documents. Residents who read a meeting's AI
   analysis can discover deeper topic history through these cards.
