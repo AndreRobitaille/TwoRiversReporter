@@ -8,8 +8,12 @@ class SummarizeMeetingJob < ApplicationJob
   ].freeze
 
   def perform(meeting_id, mode: :full, enqueue_followups: true)
-    meeting = Meeting.find(meeting_id)
+    if mode == :agenda_preview_recovery
+      meeting = Meeting.find_by(id: meeting_id)
+      return meeting && run_agenda_preview_recovery(meeting)
+    end
 
+    meeting = Meeting.find(meeting_id)
     case mode
     when :full
       run_full_mode(meeting, enqueue_followups: enqueue_followups)
@@ -55,7 +59,15 @@ class SummarizeMeetingJob < ApplicationJob
     enqueue_briefing_refresh(meeting) if summary
   end
 
-  def generate_agenda_preview_summary(meeting, agenda_doc, ai_service, retrieval_service)
+  def run_agenda_preview_recovery(meeting)
+    recovery = Meetings::AgendaPreviewRecovery.claim(meeting)
+    return unless recovery
+
+    generate_agenda_preview_summary(meeting, recovery.agenda_document, Ai::OpenAiService.new, RetrievalService.new,
+      recovery_expected: recovery.summary_version)
+  end
+
+  def generate_agenda_preview_summary(meeting, agenda_doc, ai_service, retrieval_service, recovery_expected: nil)
     query = build_retrieval_query(meeting)
     retrieved_chunks = begin
       retrieval_service.retrieve_context(query)
@@ -70,7 +82,7 @@ class SummarizeMeetingJob < ApplicationJob
     combined_context = [ topic_context.text, kb_context ].reject(&:blank?).join("\n\n")
 
     analyze_and_save_summary(meeting, [ agenda_doc ], ai_service, combined_context,
-      type: "agenda", summary_type: "agenda_preview", source_type: "agenda", topic_context: topic_context)
+      type: "agenda", summary_type: "agenda_preview", source_type: "agenda", topic_context: topic_context, recovery_expected: recovery_expected)
   end
 
   def enqueue_briefing_refresh(meeting)
@@ -128,11 +140,11 @@ class SummarizeMeetingJob < ApplicationJob
     end
   end
 
-  def analyze_and_save_summary(meeting, documents, ai_service, kb_context, type:, summary_type:, source_type:, topic_context: nil)
+  def analyze_and_save_summary(meeting, documents, ai_service, kb_context, type:, summary_type:, source_type:, topic_context: nil, recovery_expected: nil)
     catalog = Citations::SourceCatalog.new(meeting: meeting, documents: documents)
     return unless Topics::GenerationEvidence.sources_current?(catalog.sources)
 
-    expected = Meetings::SummaryPublication.version(meeting.meeting_summaries.find_by(summary_type: summary_type))
+    expected = recovery_expected || Meetings::SummaryPublication.version(meeting.meeting_summaries.find_by(summary_type: summary_type))
     motion_context = Meetings::MotionContext.capture(meeting.id)
     meeting_record_text = documents.select { |document| document.document_type.in?(%w[minutes_pdf minutes_html transcript]) }
       .map(&:extracted_text).join("\n\n")
@@ -142,8 +154,11 @@ class SummarizeMeetingJob < ApplicationJob
       participant_context: participant_context_for(motion_context.meeting), motion_context: motion_context.text)
     Meetings::SummaryPublication.publish(meeting: meeting, summary_type: summary_type, expected: expected,
       sources: catalog.sources, topic_context: topic_context, motion_context: motion_context) do
+      next if recovery_expected && !Meetings::AgendaPreviewRecovery.publishable?(Meeting.find(meeting.id), documents.first)
+
       save_summary(meeting, summary_type, json_str, source_catalog: catalog.sources,
-        source_type: source_type, framing: compute_framing(motion_context.meeting, type), motion_context_manifest: motion_context.manifest, topic_context_manifest: topic_context&.manifest)
+        source_type: source_type, framing: compute_framing(motion_context.meeting, type), motion_context_manifest: motion_context.manifest,
+        topic_context_manifest: topic_context&.manifest, enqueue_image: recovery_expected.nil?)
     end
   end
 
@@ -199,7 +214,7 @@ class SummarizeMeetingJob < ApplicationJob
     parts.join("\n")
   end
 
-  def save_summary(meeting, type, json_str, source_catalog:, source_type: nil, framing: nil, motion_context_manifest: nil, topic_context_manifest: nil)
+  def save_summary(meeting, type, json_str, source_catalog:, source_type: nil, framing: nil, motion_context_manifest: nil, topic_context_manifest: nil, enqueue_image: true)
     generation_data = begin
       JSON.parse(json_str)
     rescue JSON::ParserError => e
@@ -217,7 +232,7 @@ class SummarizeMeetingJob < ApplicationJob
     summary.content = nil
     summary.evidence_withdrawn_at = nil
     summary.save!
-    enqueue_generated_image_job_for_meeting(summary)
+    enqueue_generated_image_job_for_meeting(summary) if enqueue_image
     summary
   end
 

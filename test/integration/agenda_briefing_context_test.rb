@@ -37,6 +37,7 @@ class AgendaBriefingContextTest < ActionDispatch::IntegrationTest
     ApiAccessToken.where(user_id: @actor&.id).delete_all
     summary_ids = MeetingSummary.where(meeting_id: [ @meeting&.id ] + @extra_meetings.map(&:id)).pluck(:id)
     KnowledgeSource.where(meeting_id: [ @meeting&.id ] + @extra_meetings.map(&:id)).destroy_all
+    TopicAppearance.where(meeting_id: @extra_meetings.map(&:id)).delete_all
     @extra_meetings.each(&:destroy!)
     clean_withdrawal_scenario
     AuditEvent.where(subject_type: "MeetingSummary", subject_id: summary_ids).delete_all
@@ -264,6 +265,105 @@ class AgendaBriefingContextTest < ActionDispatch::IntegrationTest
     assert_equal 1, @contexts.size
     get meeting_path(@meeting)
     refute_includes response.body, CLAIM
+  end
+
+  test "a topic rewrite queues agenda recovery and readers see official items until it publishes" do
+    meeting = agenda_recovery_meeting
+    summary = meeting.meeting_summaries.sole
+    get meeting_path(meeting)
+    assert_includes response.body, CLAIM
+    clear_enqueued_jobs
+
+    without_paid_providers do
+      assert_enqueued_with(job: SummarizeMeetingJob, args: [ meeting.id, { mode: :agenda_preview_recovery } ]) do
+        @briefing.update!(headline: "Synthetic revised cedar background")
+      end
+      assert_not summary.reload.published?
+      get meeting_path(meeting)
+      assert_response :success
+      assert_select "a[href='#{meeting.latest_document('agenda_pdf').source_url}']", text: "Agenda"
+      assert_official_agenda_items
+      refute_includes response.body, CLAIM
+
+      SiteSetting.instance.update!(access_mode: "gated")
+      get meeting_path(meeting)
+      assert_official_agenda_items
+      refute_includes response.body, meeting.latest_document("agenda_pdf").source_url
+      refute_includes response.body, CLAIM
+      SiteSetting.instance.update!(access_mode: "open")
+    end
+
+    withdrawal_providers { perform_enqueued_jobs(only: SummarizeMeetingJob) }
+    assert_predicate summary.reload, :published?
+    assert_equal 2, @contexts.size
+    assert_includes @contexts.last, "Synthetic revised cedar background"
+    refute_includes @contexts.last, CLAIM
+    assert_no_preview_followups
+    get meeting_path(meeting)
+    assert_includes response.body, "Synthetic supported agenda preview"
+    assert_select "section.meeting-official-agenda", count: 0
+    get "/api/v1/meetings/#{meeting.id}", headers: @bearer
+    assert_includes response.body, "Synthetic supported agenda preview"
+  end
+
+  test "nightly discovery catches a missed withdrawal and unchanged reruns make no paid calls" do
+    meeting = agenda_recovery_meeting
+    @briefing.update!(headline: "Synthetic latest cedar context")
+    clear_enqueued_jobs
+    schedule = YAML.load_file(Rails.root.join("config/recurring.yml")).fetch("production").fetch("daily_meeting_discovery")
+    run_nightly = -> { Scrapers::DiscoverMeetingsJob.stub(:run_inline!, []) { schedule.fetch("class").constantize.perform_now(*schedule.fetch("args")) } }
+
+    without_paid_providers do
+      assert_enqueued_with(job: SummarizeMeetingJob, args: [ meeting.id, { mode: :agenda_preview_recovery } ], &run_nightly)
+    end
+    withdrawal_providers { perform_enqueued_jobs(only: SummarizeMeetingJob) }
+    assert_predicate meeting.meeting_summaries.sole, :published?
+    assert_includes @contexts.last, "Synthetic latest cedar context"
+
+    without_paid_providers do
+      assert_no_enqueued_jobs(only: SummarizeMeetingJob, &run_nightly)
+      SummarizeMeetingJob.perform_now(meeting.id, mode: :agenda_preview_recovery)
+    end
+    assert_equal 2, @contexts.size
+  end
+
+  test "rolled back briefing changes neither withdraw a preview nor queue paid recovery" do
+    meeting = agenda_recovery_meeting
+    clear_enqueued_jobs
+
+    assert_no_enqueued_jobs(only: SummarizeMeetingJob) do
+      TopicBriefing.transaction do
+        @briefing.update!(headline: "Synthetic rolled back background")
+        assert_not meeting.meeting_summaries.sole.published?
+        raise ActiveRecord::Rollback
+      end
+    end
+    assert_predicate meeting.meeting_summaries.sole, :published?
+  end
+
+  test "duplicate and failed recovery attempts are bounded for a withdrawal" do
+    meeting = agenda_recovery_meeting
+    @briefing.update!(headline: "Synthetic recoverable background")
+    summarize = @provider.method(:analyze_meeting_content)
+    @provider.define_singleton_method(:analyze_meeting_content) do |*args, **options|
+      summarize.call(*args, **options)
+      "invalid JSON"
+    end
+    recover = ->(*) { SummarizeMeetingJob.perform_now(meeting.id, mode: :agenda_preview_recovery) }
+
+    assert_raises(Citations::SourceCatalog::InvalidSource) { withdrawal_providers(&recover) }
+    without_paid_providers(&recover)
+    travel 1.day do
+      assert_raises(Citations::SourceCatalog::InvalidSource) { withdrawal_providers(&recover) }
+    end
+    travel 2.days do
+      without_paid_providers(&recover)
+    end
+
+    assert_equal 3, @contexts.size
+    assert_not meeting.meeting_summaries.sole.published?
+    get meeting_path(meeting)
+    assert_official_agenda_items
   end
 
   test "failed preview audit rolls back the briefing change and a deterministic retry withdraws it" do
@@ -633,6 +733,12 @@ class AgendaBriefingContextTest < ActionDispatch::IntegrationTest
     assert_enqueued_jobs 0, only: [ GeneratedImages::GenerateForMeetingJob, Topics::GenerateTopicBriefingJob ]
   end
 
+  def assert_official_agenda_items
+    assert_select "section.meeting-official-agenda li", count: 2 do |items|
+      assert_equal [ @topic.name, @other.name ], items.map { |item| item.text.squish }
+    end
+  end
+
   def generate_preview(meeting: @meeting, providers: true)
     operation = ->(*) { SummarizeMeetingJob.perform_now(meeting.id, mode: :agenda_preview) }
     providers ? withdrawal_providers(&operation) : operation.call
@@ -644,6 +750,15 @@ class AgendaBriefingContextTest < ActionDispatch::IntegrationTest
     @extra_meetings << meeting
     meeting.meeting_documents.create!(document_type: "agenda_pdf", extracted_text: agenda_text,
       source_url: "https://example.test/future-agenda-#{meeting.id}.pdf")
+    meeting
+  end
+
+  def agenda_recovery_meeting
+    meeting = extra_preview_meeting("#{@topic.name}. #{@other.name}.")
+    [ @topic, @other ].each_with_index do |topic, index|
+      meeting.agenda_items.create!(title: topic.name, order_index: index).topics << topic
+    end
+    generate_preview(meeting: meeting)
     meeting
   end
 

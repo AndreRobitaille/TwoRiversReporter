@@ -345,6 +345,21 @@
       <% end %>
     <% end %>
 
+  <% elsif @official_agenda_items.present? %>
+    <section class="meeting-article-section meeting-official-agenda">
+      <div class="home-section-header">
+        <%= render "shared/atom_marker" %>
+        <h2 class="section-label">Official Agenda</h2>
+        <span class="section-line"></span>
+      </div>
+      <div class="prose">
+        <ul>
+          <% @official_agenda_items.each do |item| %>
+            <li><%= item.title %></li>
+          <% end %>
+        </ul>
+      </div>
+    </section>
   <% elsif !@meeting.cancelled? %>
     <% if @meeting.meeting_summaries.any? { |summary| !summary.published? } %>
       <p class="section-empty">Generated analysis was withdrawn because its supporting evidence changed.</p>

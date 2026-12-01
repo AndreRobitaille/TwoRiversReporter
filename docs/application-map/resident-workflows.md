@@ -181,6 +181,13 @@ the same snapshot. Those future results assume the stored activity stays fixed.
   covered in [summary fact-dependency checks](meeting-summary-facts-2026-11-07.md).
   A later topic-briefing correction also withdraws a preview with a known receipt,
   including a different future meeting; see [saved agenda dependency checks](agenda-summary-dependencies-2026-11-07.md).
+  When a withdrawn preview's official PDF remains current, residents can read
+  parsed agenda titles in order while new analysis is unavailable. Gated
+  anonymous visitors retain the titles and see the disabled source chip.
+  The stale narrative stays off later HTML and API reads. A successful rebuild
+  replaces the fallback on the next visit. See the
+  [browser journey](../../test/system/meeting_summary_withdrawal_journey_test.rb)
+  and [HTTP checks](../../test/integration/agenda_briefing_context_test.rb).
 - **Approved contract:** owner clarification October 11 (#171) preserves the
   conditional sections and legacy/agenda-only branches. The March 1 fixed-section
   proposal is superseded; see [behavior contracts](behavior-contracts.md).
