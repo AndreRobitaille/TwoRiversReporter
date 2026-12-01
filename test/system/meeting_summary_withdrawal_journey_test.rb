@@ -37,4 +37,30 @@ class MeetingSummaryWithdrawalJourneyTest < ApplicationSystemTestCase
       assert_no_text CLAIM
     end
   end
+
+  test "resident reads official agenda items during recovery and sees the rebuilt preview on return" do
+    build_summary_withdrawal_scenario
+    briefing = @topic.create_topic_briefing!(headline: "Synthetic old library briefing",
+      editorial_content: "Synthetic context for the planned renovation", generation_tier: "full")
+    summary_providers { SummarizeMeetingJob.perform_now(@meeting.id, mode: :agenda_preview) }
+    clear_enqueued_jobs
+
+    visit meeting_path(@meeting)
+    assert_text CLAIM
+
+    without_summary_providers { briefing.update!(headline: "Synthetic current library briefing") }
+    visit meeting_path(@meeting)
+    assert_selector "h2", text: /official agenda/i
+    assert_selector "section.meeting-official-agenda li", text: @items.first.title
+    assert_selector "section.meeting-official-agenda li", text: @items.last.title
+    assert_selector "a[href='#{@document.source_url}']", text: /agenda/i
+    assert_no_text CLAIM
+
+    repaired_headline = "Synthetic rebuilt preview from current context"
+    @response_data[:headline] = repaired_headline
+    summary_providers { perform_enqueued_jobs(only: SummarizeMeetingJob) }
+    visit meeting_path(@meeting)
+    assert_text repaired_headline
+    assert_no_selector "section.meeting-official-agenda"
+  end
 end

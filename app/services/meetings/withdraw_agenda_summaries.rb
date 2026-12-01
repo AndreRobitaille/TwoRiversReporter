@@ -14,7 +14,7 @@ module Meetings
           current = Topics::AgendaBriefingContext.current_manifest(manifest)
           next if manifest == current
 
-          AuditEvent.record!(actor: nil, action: "meeting_summary.topic_context_withdrawn", subject: summary,
+          AuditEvent.record!(actor: nil, action: AgendaPreviewRecovery::WITHDRAWAL_ACTION, subject: summary,
             label: "Meeting: #{summary.meeting.body_name} (#{summary.meeting_id})", metadata: {
               actor_type: "system", method: "agenda_topic_context_v1", reason: "topic_context_changed",
               topic_context_manifest: manifest, current_topic_context_manifest: current
@@ -22,6 +22,7 @@ module Meetings
           summary.update!(evidence_withdrawn_at: Time.current)
           GeneratedImage.where(source_summary_id: summary.id, status: %w[pending processing ready failed])
             .update_all(status: "superseded", failure_reason: "Supporting summary withdrawn", updated_at: Time.current)
+          ActiveRecord.after_all_transactions_commit { AgendaPreviewRecovery.new(summary).enqueue }
         end
       end
     end

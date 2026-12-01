@@ -98,8 +98,24 @@ Jobs can be queued/delayed, skipped, retried, or fail between these boundaries.
   daily at 11pm. The older unscheduled/six-hour suggestion is historical.
   Configuration and a passing local enqueue test do not prove production
   execution or the city's publication time; see [behavior contracts](behavior-contracts.md).
-- **Council budget boundary:** the existing nightly repair sweep may requeue
-  budget-paused minutes work, but admission supplies no new budget, attempt or
+- **Agenda preview recovery:** the scheduled discovery job checks upcoming and
+  recently held meetings for a preview withdrawn after a topic-context change.
+  The withdrawal also dispatches recovery after commit. The targeted check
+  requires the same current official agenda PDF and yields to a newer source
+  tier. It uses the current topic briefing and omits the recovery run's topic
+  and image jobs. Durable audit receipts enforce two attempts per withdrawal,
+  at least twelve hours between attempts, and ten starts per day. Reruns
+  after publication make no paid calls. See
+  [AgendaPreviewRecovery](../../app/services/meetings/agenda_preview_recovery.rb)
+  and the [nightly and HTTP checks](../../test/integration/agenda_briefing_context_test.rb).
+  On December 1 at `4cf3fef1` plus the recovery changes, 165 targeted Rails
+  tests and both meeting-withdrawal browser journeys passed with deterministic
+  providers. Removing the scheduling hook in an isolated copy failed the
+  nightly enqueue assertion, which passed again after restoration. Read-only
+  local requests using the synced records found both affected meetings eligible,
+  with six and fifteen official items rendered respectively.
+- **Council budget boundary:** the admin full-refresh sweep may requeue
+  budget-paused minutes work. Admission supplies no new budget, attempt or
   provider call when limits still hold. Source collection and deterministic
   publication remain independent. See [budget checks](council-spend-reservations-2026-11-07.md).
 

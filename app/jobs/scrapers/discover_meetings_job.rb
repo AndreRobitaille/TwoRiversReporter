@@ -14,6 +14,7 @@ module Scrapers
 
     def perform(run = nil, since: nil)
       ReconcileCampaignSourcesJob.perform_later
+      Meetings::AgendaPreviewRecovery.enqueue_missed if run == "nightly"
       meetings = self.class.run_inline!(since: since)
       cycle = (enqueued_at || Time.current).in_time_zone("America/Chicago").to_date
       if run == "nightly" && cycle.tuesday?

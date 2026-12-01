@@ -58,7 +58,15 @@ class MeetingsController < ApplicationController
     @has_substantive_topic_content = approved_topics.any?
 
     # Supersede chain: minutes > transcript > packet > agenda preview.
-    @summary = preferred_meeting_summary(@meeting) unless @meeting.cancelled?
+    return if @meeting.cancelled?
+
+    @summary = preferred_meeting_summary(@meeting)
+    return if @summary
+
+    withdrawn_preview = @meeting.meeting_summaries.find { |summary| summary.summary_type == "agenda_preview" && !summary.published? }
+    if withdrawn_preview && Meetings::AgendaPreviewRecovery.current_agenda(@meeting, withdrawn_preview)
+      @official_agenda_items = @meeting.agenda_items.substantive.ordered.where.not(title: [ nil, "" ])
+    end
   end
 
   private
