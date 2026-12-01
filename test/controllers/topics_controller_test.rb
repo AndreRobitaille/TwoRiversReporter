@@ -37,10 +37,9 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
     @resolved_topic.update!(last_activity_at: now - 3.days)
   end
 
-  test "index shows active topics sorted by last_activity_at descending" do
-    # Create multiple active topics with old activity (>30d) so they skip hero
+  test "index lists older active and recurring topics in descending activity order" do
     topic_a = Topic.create!(name: "Topic A", lifecycle_status: "active", status: "approved", last_activity_at: 35.days.ago)
-    topic_b = Topic.create!(name: "Topic B", lifecycle_status: "active", status: "approved", last_activity_at: 40.days.ago)
+    topic_b = Topic.create!(name: "Topic B", lifecycle_status: "recurring", status: "approved", last_activity_at: 40.days.ago)
     topic_c = Topic.create!(name: "Topic C", lifecycle_status: "active", status: "approved", last_activity_at: 45.days.ago)
     [ topic_a, topic_b, topic_c ].each { |t| AgendaItemTopic.create!(topic: t, agenda_item: @agenda_item) }
 
@@ -78,7 +77,6 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index does not show 'Show more' when all topics fit on one page" do
-    # Only @active_topic exists as active — it's in hero, main list is empty
     get topics_url
     assert_response :success
 
@@ -117,15 +115,13 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
 
     titles = css_select("#hero-topics .topics-card-name").map { |node| node.text.strip }
     assert_equal "scored topic", titles.first
-    # @active_topic (nil score) should come after scored topics
-    assert_equal @active_topic.name, titles.last
+    assert_equal [ @active_topic.name, @recurring_topic.name ], titles.drop(1)
   end
 
-  test "index does not show lifecycle badges (all topics are active)" do
+  test "index cards omit lifecycle badges" do
     get topics_url
     assert_response :success
 
-    # Badges are omitted from index cards — all shown topics are active by definition
     assert_select ".badge", text: "Active", count: 0
     assert_select ".badge", text: "Dormant", count: 0
     assert_select ".badge", text: "Resolved", count: 0
@@ -184,34 +180,38 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
     get topics_url
     assert_response :success
 
-    # Hero should show at most 6 cards (8 new + 1 from setup = 9 eligible, but capped at 6)
     hero_cards = css_select("#hero-topics .topics-card")
     assert_equal 6, hero_cards.size
   end
 
-  test "index only shows active topics" do
+  test "index only shows active and recurring topics" do
     get topics_url
     assert_response :success
 
     all_titles = css_select(".topics-card-name").map { |node| node.text.strip }
     assert_includes all_titles, @active_topic.name
+    assert_includes all_titles, @recurring_topic.name
     refute_includes all_titles, @dormant_topic.name
     refute_includes all_titles, @resolved_topic.name
   end
 
-  test "index hero section shows active topics ranked by resident_impact_score" do
-    @active_topic.update!(resident_impact_score: 5, last_activity_at: 2.days.ago)
-    low_impact = Topic.create!(
-      name: "low impact topic", lifecycle_status: "active", status: "approved",
-      resident_impact_score: 1, last_activity_at: 1.day.ago
-    )
-    AgendaItemTopic.create!(topic: low_impact, agenda_item: @agenda_item)
+  test "a recent high-impact recurring topic can lead both the homepage and topics index" do
+    @active_topic.update!(resident_impact_score: 4)
+    @recurring_topic.update!(resident_impact_score: 5)
+    reset!
+
+    get root_url
+    assert_response :success
+    assert_select "a.top-story[href=?]", topic_path(@recurring_topic)
 
     get topics_url
     assert_response :success
+    lead_href = css_select("#hero-topics .topics-card").first["href"]
+    assert_equal topic_path(@recurring_topic), lead_href
 
-    hero_titles = css_select("#hero-topics .topics-card-name").map { |node| node.text.strip }
-    assert_equal @active_topic.name, hero_titles.first
+    get lead_href
+    assert_response :success
+    assert_select "h1", text: @recurring_topic.name
   end
 
   test "index hero section excludes topics without activity in last 30 days" do

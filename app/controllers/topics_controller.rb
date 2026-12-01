@@ -33,26 +33,26 @@ class TopicsController < ApplicationController
       @meeting_refs = build_meeting_refs(@search_results.map(&:id))
       @topic_generated_images = generated_images_for(@search_results, surface: :og)
     else
-      active_scope = Topic.publicly_visible
-                          .active
+      browse_scope = Topic.publicly_visible
+                          .where(lifecycle_status: %w[active recurring])
                           .joins(:agenda_items)
                           .group("topics.id")
                           .select("topics.*, COUNT(agenda_items.id) as agenda_item_count_cache")
 
-      # Hero: high-impact active topics with recent activity (30 days), ranked by impact.
+      # Hero: topics with recent activity (30 days), ranked by impact.
       # `id: :desc` tiebreaker is load-bearing — topic last_activity_at values
       # cluster on meeting-start hours (e.g. 17:00:00 exactly), and without a
       # stable tiebreaker the hero set isn't deterministic across requests.
-      @hero_topics = active_scope
+      @hero_topics = browse_scope
                        .where(last_activity_at: 30.days.ago..)
                        .order(Arel.sql("resident_impact_score DESC NULLS LAST"), last_activity_at: :desc, id: :desc)
                        .limit(6)
 
-      # Main list: remaining active topics, excluding hero, paginated.
+      # Main list: remaining topics, excluding the hero selection.
       # `id: :desc` tiebreaker prevents the same topic appearing on multiple
       # pages — offset pagination with ties reorders tied rows nondeterministically.
       hero_ids = @hero_topics.map(&:id)
-      remaining_scope = active_scope
+      remaining_scope = browse_scope
                           .where.not(id: hero_ids)
                           .order(last_activity_at: :desc, id: :desc)
 

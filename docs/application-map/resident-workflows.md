@@ -80,15 +80,41 @@ the same snapshot. Those future results assume the stored activity stays fixed.
   blocked and several lifecycles; appropriate audience/access mode.
 - **Action:** Topics → select hero/list card; use Show more where available.
 - **Required state / visible outcome:** approved topic identities lead to their
-  detail; active list and hero exclusions behave coherently; gated visitors see
-  the allowed first-two tier, not a walkable catalog via page variants.
+  detail. Active and recurring topics compete by impact and recency in What
+  Matters Now. The remaining list includes both statuses in activity order and
+  excludes featured cards. Gated visitors see only the allowed first-two tier
+  across page variants.
 - **Next:** return and continue without reintroducing already shown cards in
   unchanged data. Search is RES-03; Explore is explicitly unfinished.
-- **Failures to distinguish:** empty active set, tied ordering, Turbo-stream or
-  page variants, removed/blocked target, duplicate hero/list identity.
+- **Failures to distinguish:** empty browse set, a recurring topic lost from
+  discovery, tied ordering, Turbo-stream or page variants, removed/blocked
+  target, duplicate hero/list identity.
 - **Observed:** [TopicsController](../../app/controllers/topics_controller.rb),
   [HTML index](../../app/views/topics/index.html.erb) and
   [Turbo index](../../app/views/topics/index.turbo_stream.erb).
+
+### December 1 recurring topic verification
+
+Local patch on `0a51fc7d3de448c76fb56219eac8f5e63a24f70f` with Ruby 4.0.10,
+PostgreSQL 18.6 and synthetic Rails test records. An anonymous open-mode
+request confirmed that a high-impact recurring topic led both pages and its
+Topics card opened the existing detail URL. A separate request confirmed that
+older recurring topics appear in activity order alongside active topics.
+Existing HTTP tests covered featured-card exclusions and access caps.
+
+```sh
+PARALLEL_WORKERS=1 bin/rails test \
+  test/controllers/topics_controller_test.rb test/controllers/topics_index_gating_test.rb \
+  test/controllers/topics_card_gating_test.rb test/controllers/home_controller_test.rb \
+  test/controllers/home_gating_test.rb
+bin/rubocop --cache false
+```
+
+The suite passed 87 tests and 442 assertions with zero skips. RuboCop
+reported zero offenses across 1013 files. In an isolated copy, reinstating the
+active-only filter made both recurring-topic assertions fail. Restoring the
+filter passed both tests with 10 assertions and zero skips. Verification used
+rendered HTTP responses and did not exercise browser or production behavior.
 
 ## RES-03 — Search topics without revealing withheld reporting (P1)
 
