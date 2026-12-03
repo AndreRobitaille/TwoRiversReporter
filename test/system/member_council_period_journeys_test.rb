@@ -40,6 +40,8 @@ class MemberCouncilPeriodJourneysTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(390, 844)
     visit member_path(@member)
     within(".profile-record-nav") { click_link "Full record" }
+    assert_current_path record_member_path(@member)
+    wait_for_turbo_navigation
     assert_selector ".member-full-record #voting-record"
     assert_selector "#record-work-heading", text: "Work and decisions"
     assert_equal "rgb(255, 255, 255)", page.evaluate_script("getComputedStyle(document.querySelector('.record-main')).backgroundColor")
@@ -51,15 +53,20 @@ class MemberCouncilPeriodJourneysTest < ApplicationSystemTestCase
     assert_no_field "Council term"
     fill_in "Find a vote", with: "Current road project 25"
     click_button "Search", exact: true
+    assert_selector ".member-recorded-motion", text: "Current road project 25", count: 1
     assert_selector "#attendance", text: "1 present"
     assert_no_selector ".member-vote-filter-options"
-    assert_selector ".member-recorded-motion", text: "Current road project 25", count: 1
     click_link "Meeting and sources", exact: true
+    assert_current_path meeting_path(@current_meeting)
+    wait_for_turbo_navigation
     assert_selector "h1", text: /City Council/i
     page.go_back
+    assert_current_path record_member_path(@member), ignore_query: true
+    wait_for_turbo_navigation
     assert_field "Find a vote", with: "Current road project 25"
     within("#voting-record") { click_link "Back to full record" }
     assert_current_path record_member_path(@member)
+    wait_for_turbo_navigation
     assert_selector "#record-work-heading", text: "Work and decisions"
     assert_selector "#attendance", text: "1 present"
     within(".profile-record-nav") { click_link "Promises" }
