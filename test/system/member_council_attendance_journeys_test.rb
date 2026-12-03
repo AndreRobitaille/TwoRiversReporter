@@ -4,28 +4,29 @@ require_relative "../support/council_attendance_setup"
 class MemberCouncilAttendanceJourneysTest < ApplicationSystemTestCase
   include CouncilAttendanceSetup
 
-  test "resident expands attendance on a phone opens a meeting and returns to updated counts" do
+  test "resident sees the attendance totals change after a roll call is corrected on a phone" do
     setup_council_attendance
-    meeting = council_meeting("2024-04-16", attendance: "present")
+    council_meeting("2024-04-16", attendance: "present")
     missing = council_meeting("2024-04-17")
     page.driver.browser.manage.window.resize_to(390, 844)
     visit member_path(@member)
     within "#council-attendance" do
       assert_selector "[data-attendance-status='present'] dd", text: "1", exact_text: true
       assert_selector "[data-attendance-status='unknown'] dd", text: "1", exact_text: true
-      assert_no_selector "li"
-      find("summary").click
-      assert_selector "li", count: 2
-      assert_selector "li", text: /Apr 17, 2024 · Regular\s+Not recorded/
-      page.save_screenshot(Rails.root.join("tmp/screenshots/council-attendance-mobile.png"))
-      click_link "Apr 16, 2024 · Regular"
+      assert_text "Apr 16, 2024 – Apr 17, 2024"
     end
-    assert_current_path meeting_path(meeting)
-    assert_selector "h1", text: /City Council/i
-    page.go_back
-    assert_current_path member_path(@member)
+    visit record_member_path(@member, anchor: "attendance")
+    within ".record-council-attendance" do
+      assert_selector "[data-status='present']", exact_text: "1 present"
+      assert_selector "[data-status='unknown']", exact_text: "1 not recorded"
+    end
     missing.meeting_attendances.create!(member: @member, status: "excused", attendee_type: "voting_member")
     page.refresh
+    within ".record-council-attendance" do
+      assert_selector "[data-status='excused']", exact_text: "1 excused"
+      assert_no_selector "[data-status='unknown']"
+    end
+    visit member_path(@member)
     assert_selector "#council-attendance [data-attendance-status='excused'] dd", text: "1", exact_text: true
     assert_selector "#council-attendance [data-attendance-status='unknown'] dd", text: "0", exact_text: true
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390

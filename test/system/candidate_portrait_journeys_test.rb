@@ -5,7 +5,7 @@ require "vips"
 class CandidatePortraitJourneysTest < ApplicationSystemTestCase
   include ActiveJob::TestHelper
 
-  test "a resident follows the latest questionnaire photo from the phone guide to the credited profile" do
+  test "a resident follows the same sourced questionnaire photo from the phone guide to the profile" do
     travel_to Date.new(2027, 2, 1)
     member = Member.create!(name: "Shannon Derby")
     council = Committee.find_or_create_by!(name: "City Council")
@@ -37,7 +37,9 @@ class CandidatePortraitJourneysTest < ApplicationSystemTestCase
     assert_selector ".member-article-header img"
     assert_equal "contain", find(".member-article-header img").style("object-fit").fetch("object-fit")
     assert_operator find(".member-article-header img").native.size.height, :>=, 140
-    assert_link source.publisher, href: source.source_url
+    portrait = CandidatePortrait.find_by!(member: member)
+    assert_selector ".member-article-header img[src='#{candidate_portrait_path(portrait, v: portrait.image_key)}']"
+    assert_equal [ source.publisher, source.source_url ], [ portrait.publisher, portrait.source_url ]
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
     page.driver.browser.manage.window.resize_to(1280, 900)
     breadcrumb = find(".member-committee-nav").native.rect

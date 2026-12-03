@@ -598,8 +598,8 @@ rendered HTTP responses and did not exercise browser or production behavior.
   available. The Council term selector applies to votes, attendance and the
   linked detail views. Council controls require a documented service period.
   Other people see their recorded role, available committee records and a
-  clear empty state where coverage is missing. The longer meeting list,
-  attributed work and voting comparisons load on request. Public attendance
+  clear empty state where coverage is missing. Attendance shows totals and
+  coverage dates. Attributed work and voting comparisons load on request. Public attendance
   remains available in gated mode while voting and generated reporting keep
   their existing access boundary.
 
