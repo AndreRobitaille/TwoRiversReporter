@@ -324,7 +324,7 @@ class CouncilFactWithdrawalTest < ActionDispatch::IntegrationTest
 
   def assert_member_vote(value)
     member = Member.find_by!(name: "Alex Example")
-    get member_path(member)
+    get record_member_path(member, votes: "all")
     assert_response :success
     assert_select ".member-vote-row", count: 1
     assert_select ".vote-value", text: value, count: 1

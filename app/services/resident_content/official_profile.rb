@@ -73,10 +73,13 @@ module ResidentContent
         present = counts.fetch("present")
         records = DevelopmentBoards.attendance_for(MeetingAttendance.voting_members, committee)
         code = DevelopmentBoards::NAMES.key(committee.name)
-        status = code ? "COALESCE(board_statuses->>'#{code}', meeting_attendances.status)" : "meeting_attendances.status"
+        present_rate = Arel.sql(<<~SQL.squish, code)
+          ROUND(100.0 * COUNT(*) FILTER (
+            WHERE COALESCE(board_statuses ->> CAST(? AS text), meeting_attendances.status) = 'present'
+          ) / COUNT(*))
+        SQL
         peers = records.joins(:meeting).where("meetings.starts_at <= ?", Time.current).where.not(member_id: @member.id)
-          .group(:member_id).having("COUNT(*) >= 3")
-          .pluck(Arel.sql("ROUND(100.0 * COUNT(*) FILTER (WHERE #{status} = 'present') / COUNT(*))"))
+          .group(:member_id).having("COUNT(*) >= 3").pluck(present_rate)
         average = (peers.sum / peers.size).round if peers.any?
         [ committee, { total: total, present: present, pct: (100.0 * present / total).round, avg_rate: average } ]
       end

@@ -874,6 +874,9 @@ rendered HTTP responses and did not exercise browser or production behavior.
   and the published motion ID. A test-only switch to disagreement produced
   33% where the test expected 67%. The normal implementation passed on rerun. See the [publication-to-profile
   regression](../../test/integration/member_peer_votes_test.rb).
+  The [minutes revision journey](../../test/integration/minutes_publication_journey_test.rb)
+  checks attendance on the overview and follows **Browse all recorded votes**.
+  Both retain the prior publication until the corrected votes and attendance are ready.
 - **November 8 peer votes (earlier layout):** selected terms offered a closed alphabetical comparison
   table with inspectable shared yes/no fractions and a separate divided subset.
   The detail route preserves the term through pagination and source navigation,

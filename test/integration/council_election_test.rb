@@ -13,7 +13,8 @@ class CouncilElectionTest < ActionDispatch::IntegrationTest
 
     timeline = travel_to Date.new(2026, 12, 1) do
       get committee_path(council.slug)
-      assert_select ".committee-article-header nav", count: 0
+      assert_select ".committee-article-header nav a[href=?]", committees_path, text: /All committees/
+      assert_select ".committee-article-header a[href^='#']", count: 0
       assert_select "#current-members a[href=?]", member_path(member)
       assert_select "#recent-work h2", "Recent Council work"
       assert_select "aside#spring-election" do
