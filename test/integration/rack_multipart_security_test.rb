@@ -27,7 +27,7 @@ class RackMultipartSecurityTest < ActiveSupport::TestCase
     end
   end
 
-  test "multipart forms reject duplicate boundaries including leading empty and extended parameters" do
+  test "multipart forms reject duplicate or mismatched boundaries" do
     body = "--#{BOUNDARY}\r\nContent-Disposition: form-data; name=\"record\"\r\n\r\nsynthetic canary\r\n--#{BOUNDARY}--\r\n"
     [
       "boundary=; boundary=#{BOUNDARY}",
@@ -38,7 +38,7 @@ class RackMultipartSecurityTest < ActiveSupport::TestCase
       "boundary*=utf-8''Other; boundary=#{BOUNDARY}",
       "boundary=#{BOUNDARY}; boundary*0=Other; boundary*1=Value"
     ].each do |parameters|
-      assert_raises(Rack::Multipart::BoundaryTooLongError, parameters) do
+      assert_raises(Rack::BadRequest, parameters) do
         parse_form(body, "multipart/form-data; #{parameters}")
       end
     end

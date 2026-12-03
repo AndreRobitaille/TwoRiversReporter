@@ -37,6 +37,13 @@ A standalone probe confirms that 3.2.7 accepts the matching synthetic form and
 affected built-in application workflow. Retain the upstream security patch and
 record this narrow rejection rather than adding a local parser override.
 
+The December 3 update to Rack 3.2.9 keeps the rejection check at the
+`Rack::BadRequest` boundary. Some quoted boundaries now reach body parsing and
+raise `EmptyContentError` on a mismatch, while duplicate parameters still fail
+at the header. The Rack, admin image and transcript upload tests passed with
+33 tests and 280 assertions. Substituting a successful parse in a disposable
+test copy made the rejection assertion fail.
+
 ## Local execution and defect detection
 
 Environment: disposable checkout, Ruby 4.0.7, Linux/amd64 and isolated PostgreSQL.
