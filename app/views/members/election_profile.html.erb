@@ -26,15 +26,17 @@
       </section>
     <% end %>
     <% report = @term_summary if @term_summary&.sentences.present? %>
-    <% findings = report ? ResidentContent::CampaignPlatform.reviewed_findings(report, @member.name) : [] %>
-    <% scored_headings = findings.flat_map { |finding| finding["heading"].to_s.split(" / ") } %>
-    <% reviews = Array(@answer_reviews).reject { |review| scored_headings.include?(review["promise_heading"]) } %>
+    <% findings = [] %>
     <% if report %>
       <% term_end = ResidentContent::CouncilElection.scheduled_term_end(@member.name, @record_period.selected) %>
       <% pace = CouncilProfiles::PromisePace.new(started_on: report.term_started_on, ends_on: term_end) %>
-      <% score = CouncilProfiles::PromiseFollowThrough.new(findings, elapsed: pace.elapsed) %>
+      <% reviewed = ResidentContent::CampaignPlatform.reviewed_findings(report, @member.name) %>
+      <% score = CouncilProfiles::PromiseFollowThrough.new(reviewed, elapsed: pace.elapsed) %>
+      <% findings = score.findings %>
       <% groups = findings.each_with_index.group_by { |item, _index| item.fetch("status") } %>
     <% end %>
+    <% scored_headings = findings.flat_map { |finding| finding["heading"].to_s.split(" / ") } %>
+    <% reviews = Array(@answer_reviews).reject { |review| scored_headings.include?(review["promise_heading"]) } %>
     <div class="profile-reading-layout">
       <div class="profile-main">
         <section class="member-term-overview" id="campaign-record" aria-labelledby="term-heading">

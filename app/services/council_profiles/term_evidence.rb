@@ -18,6 +18,7 @@ module CouncilProfiles
         start && date <= start && (!prior_start || date > prior_start)
       end.max
       @statements = statements.select { |s| s.campaign_source_version.election_on == campaign_on }
+      @term_reviews = TermReviews.new(member, campaign_on)
       @minutes = PromiseMinutes.new(member, period.range) if period.range
       @attendance = ResidentContent::CouncilAttendance.new(member, period: @period.selected).call
       campaign = campaign_facts
@@ -47,7 +48,7 @@ module CouncilProfiles
 
     def digest
       judgments = @facts.zip(fact_keys).filter_map do |fact, key|
-        scope = fact.slice(:undertaking, :record_test, :matched_positions, :opposed_positions, :advanced_positions, :unclear_positions, :reviewed_status, :reviewed_on, :city_outcome, :outcome_quote, :outcome_state).compact_blank
+        scope = fact.slice(:undertaking, :record_test, :matched_positions, :opposed_positions, :advanced_positions, :unclear_positions, :reviewed_status, :reviewed_on, :city_outcome, :outcome_quote, :outcome_state, :context_only_outcomes).compact_blank
         [ key, scope ] if scope.any?
       end
       Digest::SHA256.hexdigest([ fact_keys.uniq.sort, judgments.sort_by(&:first) ].to_json)
@@ -67,10 +68,12 @@ module CouncilProfiles
         campaign_fact(records, text).merge(position: item.fetch(:heading), overview_text: item.fetch(:description), undertaking: item[:undertaking], record_test: item[:record_test]).compact
       end
       reports = platform.items.flat_map do |item|
-        item.fetch(:reports, []).map do |report|
+        (item.fetch(:reports, []) + @term_reviews.for_position(item)).map do |report|
           reviewed_on = report["reviewed_on"] || ResidentContent::CampaignPlatform::EDITION["findings_reviewed_on"] if report["finding_status"]
           { kind: "Public record", position: item.fetch(:heading), dates: Array(report["reviewed_on"]).presence,
-            reviewed_status: report["finding_status"], reviewed_on: reviewed_on, text: report.fetch("text"), sources: report.fetch("sources").map { |s| source(s.fetch("label"), s.fetch("url")) } }
+            reviewed_status: report["finding_status"], reviewed_on: reviewed_on, text: report.fetch("text"),
+            corrects_saved_finding: report["corrects_saved_finding"], context_only_outcomes: report["context_only_outcomes"],
+            sources: report.fetch("sources").map { |s| source(s.fetch("label"), s.fetch("url")) } }
         end
       end
       excerpts = @minutes ? platform.items.flat_map { |item| @minutes.for_position(item) } : []
@@ -138,6 +141,8 @@ module CouncilProfiles
         topics = motion.agenda_item&.agenda_item_topics.to_a.map(&:topic).select(&:approved?)
         counts = motion.votes.map(&:value).tally
         comparison = direct.fetch(vote.id, [])
+        # A vote to table a proposal leaves the underlying decision open.
+        comparison = comparison.map { |entry| entry.merge(effect: "unclear") } if motion.outcome == "tabled"
         divided = counts.key?("no") && counts.key?("yes")
         impact = topics.map { |t| t.resident_impact_score.to_i }.max.to_i
         next unless comparison.any? || divided || impact >= 4

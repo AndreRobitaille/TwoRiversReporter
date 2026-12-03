@@ -5,7 +5,7 @@ module MembersHelper
     "city_result" => "City delivered the outcome", "city_progress" => "City made progress",
     "contrary" => "Acted against the promise", "met" => "Followed through", "pursued" => "Worked on it, result still unclear",
     "blocked" => "Tried and was outvoted", "missed" => "Had a chance to act and didn’t", "fell_short" => "Worked on it without getting the result",
-    "unresolved" => "We can’t tell if the promise was kept", "pending_review" => "Still to check"
+    "unresolved" => "No verified progress"
   }.freeze
 
   def forum_clip_link(label, source_url, milliseconds)

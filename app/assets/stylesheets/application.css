@@ -6003,7 +6003,7 @@ th.sortable-header:hover {
 }
 .promise-group[data-status="contrary"] { --outcome-color: #b32035; }
 .promise-group:is([data-status="met"], [data-status="city_result"]) { --outcome-color: var(--profile-result); }
-.promise-group:is([data-status="pending_review"], [data-status="unresolved"]) { --outcome-color: var(--profile-open); }
+.promise-group[data-status="unresolved"] { --outcome-color: var(--profile-open); }
 .promise-group:is([data-status="pursued"], [data-status="blocked"], [data-status="city_progress"]) { --outcome-color: var(--profile-progress); }
 .outcome-heading {
   display: grid;

@@ -8,6 +8,7 @@ class CouncilTermSummary < ApplicationRecord
   # Commit the weekly claim before transport. A timeout or duplicate worker
   # cannot spend another call for this member in the same Tuesday cycle.
   def refresh!(cycle, evidence, authorized_run: nil)
+    restore_reviewed_findings!(evidence)
     with_lock do
       return if attempted_cycle && attempted_cycle >= cycle
       if evidence_digest == evidence.digest
@@ -36,20 +37,36 @@ class CouncilTermSummary < ApplicationRecord
     publish_response!(result, evidence, cycle)
   end
 
+  def restore_reviewed_findings!(evidence)
+    return unless promise_assessments.any? { |row| row["status"] == "pending_review" } || evidence.facts.any? { |fact| fact[:corrects_saved_finding] }
+
+    groups = CouncilProfiles::PromiseFollowThrough.position_groups(evidence.facts).to_h do |group|
+      [ group, group.map { |id| evidence.fact_keys.fetch(id - 1) } ]
+    end
+    with_lock do
+      restored = promise_assessments.map do |row|
+        group, = groups.find { |_, campaign_keys| (campaign_keys - row.fetch("facts")).empty? }
+        next row unless group
+
+        cutoff = generated_at&.to_date unless row["status"] == "pending_review"
+        finding = CouncilProfiles::PromiseFollowThrough.reviewed_finding(group, evidence, correcting_after: cutoff)
+        finding || row
+      end
+      update!(promise_assessments: restored) if restored.as_json != promise_assessments
+    end
+  end
+
   def publish_response!(result, evidence, cycle)
     raise ArgumentError, "Invalid promise list" unless result["promises"].is_a?(Array)
     promises = CouncilProfiles::PromiseFollowThrough.for_publication(result, evidence, member)
-    rows = if promises.any? { |finding| finding.fetch("status") == "pending_review" }
-      evidence.sourced_overview(result.fetch("sentences"))
-    else
-      validated_sentences(result, evidence)
-    end
+    rows = publication_sentences(result["sentences"], evidence, promises)
     with_lock do
       update!(sentences: rows, promise_assessments: promises, generated_at: Time.current, evidence_digest: evidence.digest) if attempted_cycle == cycle
     end
   end
 
   def apply_city_outcomes!(evidence)
+    restore_reviewed_findings!(evidence)
     groups = CouncilProfiles::PromiseFollowThrough.position_groups(evidence.facts)
     with_lock do
       updated = promise_assessments.deep_dup
@@ -102,11 +119,20 @@ class CouncilTermSummary < ApplicationRecord
     end
   end
 
-  def validated_sentences(result, evidence)
+  def publication_sentences(rows, evidence, promises)
+    return evidence.sourced_overview(rows) if promises.any? { |finding| finding.fetch("status") == "pending_review" }
+
+    validated_sentences(rows, evidence)
+  rescue ArgumentError, KeyError
+    evidence.sourced_overview(rows)
+  end
+
+  def validated_sentences(rows, evidence)
     facts = evidence.facts
-    rows = result.fetch("sentences")
     raise ArgumentError, "Invalid term summary length" unless rows.is_a?(Array) && rows.size.between?(1, 4)
     rows.map do |row|
+      raise ArgumentError, "Invalid term summary citation" unless row.is_a?(Hash)
+
       text = row.fetch("text")
       ids = row.fetch("evidence")
       unless text.is_a?(String) && text.strip.length.between?(12, 360) && ids.is_a?(Array) && ids.size.between?(1, 8) &&

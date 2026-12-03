@@ -93,7 +93,7 @@ class CampaignCityOutcomeTest < ActionDispatch::IntegrationTest
     get member_path(@jordan)
     assert_select ".member-term-score", "50%"
     assert_select "#promise-group-city_progress .outcome-label", "City made progress"
-    assert_select ".promise-method:not([open])", text: /0\.5 net points across 1 assessed position/
+    assert_select ".promise-method:not([open])", text: /0\.5 net points across 1 campaign position/
 
     # An earlier losing vote and a later city milestone describe one position.
     report.update!(promise_assessments: [ finding.merge("status" => "blocked") ])
@@ -113,5 +113,48 @@ class CampaignCityOutcomeTest < ActionDispatch::IntegrationTest
     proposed = @match.context.deep_dup
     proposed.fetch("pairs").sole.fetch("evidence")["status"] = "proposed"
     assert_raises(Campaigns::ActionMatches::InvalidResponse) { Campaigns::ActionMatches.new(proposed).parse({ matches: [ @row ] }.to_json) }
+  end
+
+  test "a reviewed contextual passage cannot supply city credit on a later refresh" do
+    with_campaign_transport(content: { matches: [ @row ] }.to_json) do
+      Campaigns::MatchActions.call(@match, budget_run: campaign_budget(stage: @match))
+    end
+    evidence = CouncilProfiles::TermEvidence.new(@jordan)
+    finding = CouncilProfiles::PromiseFollowThrough.for_publication({ "promises" => [] }, evidence, @jordan).sole
+    report = CouncilTermSummary.create!(member: @jordan, term_started_on: @period.started_on, generated_at: 2.days.ago,
+      sentences: evidence.sourced_overview([]), promise_assessments: [ finding ])
+    get member_path(@jordan)
+    assert_select ".member-term-score", "100%"
+
+    source_version = @specific.campaign_source_version
+    explanation = "This update describes an existing program. It does not implement the proposed rule."
+    edition = {
+      "sources" => { "minutes" => { "label" => "Council minutes", "url" => "#{@document.source_url}#page=2", "passages" => [ @quote ] } },
+      "reviews" => { source_version.election_on.iso8601 => { @jordan.name => [ {
+        "heading" => @group.fetch("heading"), "campaign_url" => source_version.source_url, "quote" => @wording,
+        "reviewed_on" => Date.current.iso8601, "finding_status" => "unresolved", "text" => explanation,
+        "sources" => [ "minutes" ], "context_only_outcomes" => [ { "source" => "minutes", "excerpt" => @quote } ]
+      } ] } }
+    }
+    review = CouncilProfiles::TermReviews.new(@jordan, source_version.election_on, edition: edition)
+    CouncilProfiles::TermReviews.stub(:new, review) do
+      corrected_evidence = CouncilProfiles::TermEvidence.new(@jordan)
+      assert_nil CouncilProfiles::PromiseFollowThrough.city_finding([ 1 ], corrected_evidence)
+      2.times { CouncilProfiles::ApplyCityOutcomesJob.perform_now(@jordan.id) }
+      corrected = report.reload.promise_assessments.sole
+      assert_equal "unresolved", corrected.fetch("status")
+      assert_equal explanation, corrected.fetch("reason")
+      assert_equal corrected.as_json, CouncilProfiles::PromiseFollowThrough.for_publication({ "promises" => [] }, corrected_evidence, @jordan).sole.as_json
+      get member_path(@jordan)
+      assert_select ".member-term-score", "0%"
+      assert_select "#promise-group-unresolved a[href=?]", "#{@document.source_url}#page=2"
+    end
+
+    @document.update!(extracted_text: "Corrected minutes with the original passage removed.")
+    fresh_review = CouncilProfiles::TermReviews.new(@jordan, source_version.election_on, edition: edition)
+    CouncilProfiles::TermReviews.stub(:new, fresh_review) do
+      facts = CouncilProfiles::TermEvidence.new(@jordan).facts
+      assert_empty facts.select { |fact| fact[:corrects_saved_finding] }
+    end
   end
 end
