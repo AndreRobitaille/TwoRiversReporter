@@ -53,16 +53,34 @@ module CouncilProfiles
           end
         end
 
-        ids = positions + records
-        campaign = evidence.facts.fetch(positions.first - 1)
-        { "heading" => headings.uniq.join(" / "), "label" => campaign.fetch(:text), "quote" => campaign.fetch(:promise_words).first.fetch("supporting_quote"), "status" => status, "reason" => reason.strip,
-          "facts" => ids.map { |id| evidence.fact_keys.fetch(id - 1) }.uniq,
-          "sources" => ids.flat_map { |id| evidence.facts.fetch(id - 1).fetch(:sources) }.uniq }
+        build_finding(positions, records, evidence, status, reason.strip)
       end
     end
 
+    def self.build_finding(positions, records, evidence, status, reason)
+      ids = positions + records
+      campaign = evidence.facts.fetch(positions.first - 1)
+      headings = positions.map { |id| evidence.facts.fetch(id - 1).fetch(:position) }.uniq
+      { "heading" => headings.join(" / "), "label" => campaign.fetch(:text), "quote" => campaign.fetch(:promise_words).first.fetch("supporting_quote"),
+        "status" => status, "reason" => reason, "facts" => ids.map { |id| evidence.fact_keys.fetch(id - 1) }.uniq,
+        "sources" => ids.flat_map { |id| evidence.facts.fetch(id - 1).fetch(:sources) }.uniq }
+    end
+    private_class_method :build_finding
+
+    def self.reviewed_finding(positions, evidence, correcting_after: nil)
+      headings = positions.map { |id| evidence.facts.fetch(id - 1).fetch(:position) }
+      review_id = current_review_id(evidence.facts, headings)
+      return unless review_id
+
+      review = evidence.facts.fetch(review_id - 1)
+      if correcting_after && (!review[:corrects_saved_finding] || review.fetch(:reviewed_on).to_date <= correcting_after)
+        return
+      end
+      build_finding(positions, [ review_id ], evidence, review.fetch(:reviewed_status), review.fetch(:text))
+    end
+
     # Check the whole evidence inventory before accepting the generated citations.
-    def self.current_review_id(facts, headings, cited)
+    def self.current_review_id(facts, headings, cited = nil)
       review = facts.select { |fact| fact[:kind] == "Public record" && fact[:reviewed_on] && LABELS.key?(fact[:reviewed_status]) && headings.include?(fact[:position]) }
         .max_by { |fact| fact.fetch(:reviewed_on).to_date }
       # A newly matched old decision can change a review, too. Check the evidence
@@ -75,6 +93,8 @@ module CouncilProfiles
       prior_opposed = prior_status == "contrary"
       opposing, supporting = latest.values_at(:opposed_positions, :advanced_positions)
       if (opposing && !prior_opposed) || (supporting && (opposing || prior_opposed))
+        return unless cited
+
         required = [ opposing, supporting ].compact
         required << review if prior_opposed || %w[met pursued blocked].include?(prior_status)
         raise ArgumentError, "Assess the opposing and supporting actions" unless (required - cited).empty?
@@ -82,11 +102,14 @@ module CouncilProfiles
       end
       return unless review
 
-      newer_action = cited.any? do |fact|
+      newer_actions = facts.select do |fact|
         fact[:kind].start_with?("Member ") && (Array(fact[:matched_positions]) - Array(fact[:unclear_positions])).intersect?(headings) &&
           Array(fact[:dates]).any? { |date| date.to_date > review.fetch(:reviewed_on).to_date }
       end
-      facts.index(review) + 1 unless newer_action
+      return facts.index(review) + 1 if newer_actions.empty?
+
+      raise ArgumentError, "Assess the newer matched action" if cited && !cited.intersect?(newer_actions)
+      nil
     end
 
     def self.validate_judgment!(group, relevant, headings, member)
@@ -116,7 +139,7 @@ module CouncilProfiles
       end
       return if status == "unresolved"
 
-      if %w[met pursued blocked].include?(status)
+      if %w[met pursued blocked fell_short].include?(status)
         relevant = relevant.reject do |fact|
           Array(fact[:unclear_positions]).intersect?(headings) && !Array(fact[:advanced_positions]).intersect?(headings)
         end
@@ -197,8 +220,16 @@ module CouncilProfiles
           (fact[:position] == heading && %w[contrary missed fell_short].include?(fact[:reviewed_status]))
       end
       outcomes = evidence.facts.select { |fact| fact[:position] == heading && fact[:kind] == "City outcome on campaign position" }
-      latest = outcomes.select { |fact| %w[delivered advanced].include?(fact[:city_outcome]) && fact[:outcome_quote].present? }
-        .max_by { |fact| [ fact.fetch(:dates).max, fact[:city_outcome] == "delivered" ? 1 : 0 ] }
+      context_only = evidence.facts.select { |fact| fact[:position] == heading }.flat_map { |fact| Array(fact[:context_only_outcomes]) }
+      milestones = outcomes.select do |fact|
+        next false unless %w[delivered advanced].include?(fact[:city_outcome]) && fact[:outcome_quote].present?
+
+        urls = fact.fetch(:sources).map { |source| source.fetch(:url).split("#").first }
+        context_only.none? do |record|
+          urls.include?(record.fetch(:url)) && fact[:outcome_quote].squish.downcase.include?(record.fetch(:excerpt).squish.downcase)
+        end
+      end
+      latest = milestones.max_by { |fact| [ fact.fetch(:dates).max, fact[:city_outcome] == "delivered" ? 1 : 0 ] }
       return unless latest
       return if outcomes.any? { |fact| %w[rejected deferred].include?(fact[:outcome_state]) && fact.fetch(:dates).max >= latest.fetch(:dates).max }
 
@@ -217,29 +248,29 @@ module CouncilProfiles
 
     def self.for_publication(result, evidence, member)
       checked_groups(result, evidence, member).map do |group, _, finding|
+        finding ||= reviewed_finding(group, evidence)
         city = city_finding(group, evidence)
         next city if city && (!finding || city_updates?(finding["status"]))
         finding = nil if finding && %w[city_result city_progress].include?(finding["status"])
-        next finding if finding
-        facts = group.map { |id| evidence.facts.fetch(id - 1) }
-        { "status" => "pending_review", "heading" => facts.pluck(:position).uniq.join(" / "), "label" => facts.first.fetch(:text),
-          "quote" => facts.first.fetch(:promise_words).first.fetch("supporting_quote"),
-          "reason" => "The link between this campaign position and the Council record still needs review.",
-          "facts" => group.map { |id| evidence.fact_keys.fetch(id - 1) }, "sources" => facts.flat_map { |fact| fact.fetch(:sources) }.uniq }
+        finding || build_finding(group, [], evidence, "pending_review", "The link between this campaign position and the Council record still needs review.")
       end
     end
 
-    attr_reader :met, :contrary, :total, :net_points, :open_count, :partial_count
+    attr_reader :findings, :met, :contrary, :total, :net_points, :open_count, :partial_count
 
     def initialize(assessments, elapsed: nil)
-      assessments = assessments.reject { |row| row["status"] == "pending_review" }
-      @total = assessments.size
-      @contrary = assessments.count { |row| row.fetch("status") == "contrary" }
-      @met = assessments.count { |row| %w[met city_result].include?(row.fetch("status")) }
-      @partial_count = assessments.count { |row| %w[pursued city_progress].include?(row.fetch("status")) }
+      @findings = assessments.map do |row|
+        next row unless row["status"] == "pending_review"
+
+        row.merge("status" => "unresolved", "reason" => "The public record we reviewed shows no verified progress on this position.")
+      end
+      @total = @findings.size
+      @contrary = @findings.count { |row| row.fetch("status") == "contrary" }
+      @met = @findings.count { |row| %w[met city_result].include?(row.fetch("status")) }
+      @partial_count = @findings.count { |row| %w[pursued city_progress].include?(row.fetch("status")) }
       @elapsed = elapsed
-      @open_count = assessments.count { |row| row.fetch("status") == "unresolved" }
-      @net_points = assessments.sum { |row| points_for(row.fetch("status")) }
+      @open_count = @findings.count { |row| row.fetch("status") == "unresolved" }
+      @net_points = @findings.sum { |row| points_for(row.fetch("status")) }
     end
 
     def points_for(status)

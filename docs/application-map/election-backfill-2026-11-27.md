@@ -523,9 +523,11 @@ two later responses stopped at the output limit retain their separate receipts.
 | Tim Petri | 27 | 10 | 1 |
 | Bill LeClair | 0 | 0 | 0 |
 
-The Tuesday job uses the same publication checks. Each scored finding requires
+The Tuesday job used the same publication checks in the November 27 release. Each scored finding required
 its original campaign position and a valid judgment against the supplied term
-evidence. A failed judgment leaves that position visible and unscored. In a
+evidence. A failed judgment left that position visible and unscored. The
+[current scoring guidance](../ELECTION_FEATURES.md#developing-election-time-features)
+counts a position without verified progress as open. In a
 partial review the overview draws its campaign description and votes directly
 from the saved facts. An exact authorization can queue
 `CouncilProfiles::ReviewTermAssessmentJob` with the summary, original prompt

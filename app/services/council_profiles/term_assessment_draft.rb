@@ -17,7 +17,7 @@ module CouncilProfiles
       checked = PromiseFollowThrough.checked_groups(JSON.parse(receipt.response_body), evidence, summary.member)
       accepted, held = checked.partition { |_, _, finding| finding }
       @accepted = accepted.map { |_, row, _| row }
-      @missing = held.map(&:first)
+      @missing = held.map(&:first).reject { |group| PromiseFollowThrough.reviewed_finding(group, evidence) }
     end
 
     def parameters

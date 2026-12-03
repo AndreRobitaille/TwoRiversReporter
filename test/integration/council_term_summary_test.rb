@@ -216,7 +216,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an unsupported judgment stays unscored and an exact queued review can resolve it once" do
+  test "an unsupported judgment counts as open and an exact queued review can resolve it once" do
     draft = JSON.parse(@result)
     draft["promises"].first.merge!("status" => "contrary", "reason" => "An unsupported reversal.")
     draft["sentences"].first["text"] = "An unsupported reversal from the same draft."
@@ -224,10 +224,12 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     summary = CouncilTermSummary.find_by!(member: @bittner)
     assert_equal [ "pending_review" ], summary.promise_assessments.pluck("status")
     get member_path(@bittner)
-    assert_select "#promise-group-pending_review .promise-wording blockquote"
-    assert_select ".promise-meter", count: 0
+    assert_select "#promise-group-unresolved .promise-wording blockquote"
+    assert_select "#promise-group-unresolved .outcome-label", "No verified progress"
+    assert_select ".promise-method", text: /−0.43 net points across 1 campaign position/
+    assert_select ".score-deductions a[href='#promise-group-unresolved']", text: /−0.43.*1 open position/
+    assert_select "#promise-group-pending_review", count: 0
     assert_not_includes response.body, "An unsupported reversal"
-    assert_select "#promise-group-pending_review .outcome-label", "Still to check"
     assert_select "#campaign-record", text: /\b1 promise still to check\b/, count: 0
 
     receipt = PromptRun.where(source: @bittner, prompt_template_key: "summarize_council_term").sole
@@ -247,6 +249,84 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     assert_select "#promise-group-pending_review", count: 0
     assert_select "#promise-group-unresolved .promise-wording blockquote"
     assert_select ".promise-meter"
+  end
+
+  test "a weekly response that splits alternatives cannot erase the source-checked reversal" do
+    quote = "I'd consider a lottery or require owners to live in their rentals."
+    headings = [ "Consider a lottery", "Consider an owner-residency rule" ]
+    positions = headings.map do |heading|
+      @evidence.facts << { kind: "2024 campaign", position: heading, text: heading, sources: [],
+        promise_words: [ { "supporting_quote" => quote } ] }
+      @evidence.facts.size
+    end
+    minutes = "https://example.com/rental-minutes.pdf#page=2"
+    @evidence.facts << { kind: "Public record", position: headings.last, reviewed_on: "2026-11-22", reviewed_status: "contrary",
+      text: "Bittner moved to allow rentals in single-family districts without requiring owners to live there. He voted yes and it passed 9–0.",
+      sources: [ { label: "Rental ordinance minutes", url: minutes } ] }
+
+    result = JSON.parse(@result)
+    result.fetch("promises") << { "positions" => positions, "status" => "contrary", "record" => [ @evidence.facts.size ],
+      "reason" => @evidence.facts.last.fetch(:text) }
+    CouncilProfiles::TermEvidence.stub(:new, @evidence) do
+      with_campaign_transport(content: result.to_json) { refresh }
+      get member_path(@bittner)
+      assert_select "#promise-group-contrary a[href=?]", minutes
+
+      travel_to @tuesday + 1.week
+      @evidence.facts.last[:reviewed_on] = "2026-11-29"
+      result.fetch("promises").pop
+      positions.each do |position|
+        result.fetch("promises") << { "positions" => [ position ], "status" => "unresolved", "record" => [], "reason" => "No action found." }
+      end
+      result.fetch("sentences").first["text"] = "Overlong draft sentence. " * 20
+      with_campaign_transport(content: result.to_json) { refresh }
+    end
+
+    summary = CouncilTermSummary.find_by!(member: @bittner)
+    findings = summary.promise_assessments
+    assert_equal %w[unresolved contrary], findings.pluck("status")
+    assert_equal 2, @calls.size
+    assert_equal @tuesday + 1.week, summary.generated_at
+    receipt = PromptRun.where(source: @bittner, prompt_template_key: "summarize_council_term").order(:id).last
+    assert_empty CouncilProfiles::TermAssessmentDraft.new(summary, @evidence, receipt).missing
+    get member_path(@bittner)
+    assert_select ".term-digest", text: /adopt the resolution.*voted yes.*8 yes, 1 no/m
+    assert_not_includes response.body, "Overlong draft sentence."
+    assert_select ".score-deductions a", text: /−2.5.*Reversal/
+    assert_select "#promise-group-contrary .outcome-count", "1"
+    assert_select "#promise-group-contrary .promise-reason", text: /voted yes and it passed 9–0/
+    assert_select "#promise-group-contrary a[href=?]", minutes
+
+    pending = findings.last.merge("status" => "pending_review", "facts" => findings.last.fetch("facts").first(2), "sources" => [])
+    summary.update!(promise_assessments: [ findings.first, pending ])
+    2.times { summary.restore_reviewed_findings!(@evidence) }
+    assert_equal findings, summary.reload.promise_assessments
+    assert_equal 2, @calls.size
+    get member_path(@bittner)
+    assert_select "#promise-group-contrary a[href=?]", minutes
+  end
+
+  test "tabling remains available as context without earning credit for the underlying proposal" do
+    @motion.update!(description: "Motion to adopt the resolution to form the growth committee")
+    heading = "Form a council growth committee"
+    comparisons = { @specific.id => [ { vote: @vote.reload, motion_effect: "advances", reason: "Addresses the proposed committee." } ] }
+    client = Struct.new(:call).new(comparisons)
+    result = lambda do |evidence|
+      position = evidence.facts.index { |fact| fact[:position] == heading && fact[:promise_words] } + 1
+      vote = evidence.facts.index { |fact| fact[:kind] == "Member vote" && fact[:matched_positions] == [ heading ] } + 1
+      { "promises" => [ { "positions" => [ position ], "status" => "met", "record" => [ vote ],
+        "material_effect" => "binding_decision", "reason" => "Bittner voted to create the proposed committee." } ] }
+    end
+    ResidentContent::CampaignActions.stub(:new, ->(*, **) { client }) do
+      passed = CouncilProfiles::TermEvidence.new(@bittner)
+      assert_equal "met", CouncilProfiles::PromiseFollowThrough.for_publication(result.call(passed), passed, @bittner).sole.fetch("status")
+
+      @motion.update!(outcome: "tabled", description: "Motion to table the resolution to form the growth committee")
+      @vote.reload
+      delayed = CouncilProfiles::TermEvidence.new(@bittner)
+      assert_match(/Council result: tabled/, delayed.facts.find { |fact| fact[:kind] == "Member vote" }.fetch(:text))
+      assert_equal "pending_review", CouncilProfiles::PromiseFollowThrough.for_publication(result.call(delayed), delayed, @bittner).sole.fetch("status")
+    end
   end
 
   test "the campaign and in-office passages are readable together before opening any disclosure" do
@@ -361,7 +441,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     assert_select "meter[min='0'][max='100'][value='0']"
     assert_select "#promise-index section.promise-group[data-status=unresolved]" do
       assert_select "h3 .outcome-count", "1"
-      assert_select "h3 .outcome-label", "We can’t tell if the promise was kept"
+      assert_select "h3 .outcome-label", "No verified progress"
       assert_select "details#promise-1:not([open])" do
         assert_select "summary .promise-title", text: "Form a council growth committee"
         assert_select "summary .promise-excerpt", text: /no action to form the proposed committee/
@@ -461,20 +541,24 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     get member_path(@bittner)
     assert_select ".member-term-score", "0%"
     assert_select ".promise-meter meter[min='0'][max='100'][value='0']"
-    assert_select ".promise-method", text: /−2.5 net points across 1 assessed position/
+    assert_select ".promise-method", text: /−2.5 net points across 1 campaign position/
     assert_select ".score-deductions a[href='#promise-1']", text: /−2.5.*Reversal/
     assert_select ".promise-group[data-status=contrary] .outcome-label", "Acted against the promise"
     assert_select "#promise-1 .promise-reason", finding.fetch("reason")
   end
 
-  test "only open positions are prorated and awaiting assessments do not enter the score" do
+  test "all campaign positions count and the open deduction increases as the term passes" do
     rows = %w[met missed fell_short pursued blocked contrary unresolved pending_review].map { |s| { "status" => s } }
     score = CouncilProfiles::PromiseFollowThrough.new(rows, elapsed: Rational(1, 4))
-    assert_equal 7, score.total
-    assert_equal(-2.125, score.net_points)
+    assert_equal 8, score.total
+    assert_equal 2, score.open_count
+    assert_equal(-2.25, score.net_points)
     assert_equal(-0.125, score.points_for("unresolved"))
     assert_equal 0, score.score
-    assert_nil CouncilProfiles::PromiseFollowThrough.new([ { "status" => "pending_review" } ]).score
+    positive = rows.values_at(0, 7)
+    assert_equal 44, CouncilProfiles::PromiseFollowThrough.new(positive, elapsed: Rational(1, 4)).score
+    assert_equal 25, CouncilProfiles::PromiseFollowThrough.new(positive, elapsed: 1).score
+    assert_nil CouncilProfiles::PromiseFollowThrough.new([]).score
   end
 
   test "the weekly assessment must consider a directly opposing vote even if an older review credited the promise" do
@@ -508,6 +592,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     vote[:text] = "Member voted yes. Council restored the public-access requirement."
     vote.delete(:unclear_positions)
     vote[:advanced_positions] = [ heading ]
+    assert_nil CouncilProfiles::PromiseFollowThrough.reviewed_finding([ 1 ], evidence)
     assert_raises(ArgumentError) { assess.call("contrary", [ 2 ]) }
     assert_raises(ArgumentError) { assess.call("met", [ 3 ]) }
     assert_equal "met", assess.call("met", [ 2, 3 ]).fetch("status")
@@ -564,6 +649,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     vote.merge!(matched_positions: [ heading ], text: "Member voted yes. Council adopted Brandt's rental permit lottery.")
     assert_equal "missed", assess.call("met", [ 3 ])
     vote[:dates] = [ Date.new(2026, 12, 7) ]
+    assert_raises(ArgumentError) { assess.call("unresolved", []) }
     assert_equal "met", assess.call("met", [ 3 ])
   end
 

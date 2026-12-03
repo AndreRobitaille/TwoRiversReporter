@@ -1,0 +1,74 @@
+sources:
+  lead_financing:
+    label: Council minutes, Aug. 3, 2026, item 26-149, p. 4
+    url: https://mccmeetings.blob.core.usgovcloudapi.net/tworivrswi-pubu/MEET-Minutes-5494ca6891a14b47bb1d08256ee552ce.pdf#page=4
+    passages: ["to finance the City’s 2026-2027 Lead Service Line (LSL) replacement program", "Stechmesser, Wachowski, D. LeClair, Bittner"]
+  sewer_2025:
+    label: Council minutes, May 5, 2025, item 25-084, p. 5
+    url: https://mccmeetings.blob.core.usgovcloudapi.net/tworivrswi-pubu/MEET-Minutes-0a069b395b7b4040b2b46a2a7190f8f0.pdf#page=5
+    passages: ["25-084 Award of Bid for 2025 Sanitary Sewer Lining Project", "$774,726.00 Motion carried with a roll call vote. Motion made by Petri"]
+  sewer_2026:
+    label: Council minutes, May 4, 2026, item 26-089, p. 4
+    url: https://mccmeetings.blob.core.usgovcloudapi.net/tworivrswi-pubu/MEET-Minutes-bb70d09245c1401c86ded969fc7cdc35.pdf#page=4
+    passages: ["Cured-in-place pipe lining is a cost effective alternative", "$759,000 Motion carried with a voice vote Motion made by Petri seconded by Dahlke"]
+  housing_listing:
+    label: Council minutes, Oct. 20, 2025, item 25-209, pp. 3–4
+    url: https://mccmeetings.blob.core.usgovcloudapi.net/tworivrswi-pubu/MEET-Minutes-400cc9528eaa49bd9e62881eb0f479c0.pdf#page=3
+    passages: ["for future housing development", "Motion made by D. LeClair, seconded by Derby. Voting Yea: Bittner, Derby, B. LeClair, D. LeClair, Petri"]
+  parking_pilot:
+    label: Council minutes, Oct. 6, 2025, item 25-199, p. 6
+    url: https://mccmeetings.blob.core.usgovcloudapi.net/tworivrswi-pubu/MEET-Minutes-c7b5db9df9a442aea7b678bfa4df1b83.pdf#page=6
+    passages: ["25-199 Consideration to Approve a Neshotah Beach Support Paid Parking Pilot Program", "Voting Nay: Bittner, Stechmesser"]
+  beach_concessions:
+    label: Council minutes, Dec. 1, 2025, item 25-242, p. 8
+    url: https://mccmeetings.blob.core.usgovcloudapi.net/tworivrswi-pubu/MEET-Minutes-7f330ca5db25423e8ee9dbcbc77975e9.pdf#page=8
+    passages: ["by adding beer sales, expanding the menu and using paid beach parking", "Motion made by D. LeClair, seconded by Bittner. Voting Yea: Bittner, Brandt, Derby, B. LeClair, D. LeClair, Stechmesser"]
+  hamilton_vision:
+    label: Council minutes, Sept. 21, 2026, item 26-167, p. 2
+    url: https://mccmeetings.blob.core.usgovcloudapi.net/tworivrswi-pubu/MEET-Minutes-f79e6ec229024a6e8164140ca117f10f.pdf#page=2
+    passages: ["developed over months of community listening sessions, stakeholder conversations, public meetings, and a community survey"]
+
+reviews:
+  "2025-04-01":
+    Scott Stechmesser:
+      - heading: Oppose charging residents for beach parking
+        campaign_url: https://www.youtube.com/watch?v=8pNwbZrKSRo
+        quote: for residents AB absolutely not
+        reviewed_on: "2026-12-03"
+        finding_status: unresolved
+        text: "Stechmesser voted against the paid-parking pilot on Oct. 6. On Dec. 1 he voted for a broader city-run concession plan that used paid parking revenue. The December motion bundled the revenue plan with changes to concessions. The two votes give a mixed record on charging residents."
+        sources: [parking_pilot, beach_concessions]
+      - heading: Expand public surveys through utility bills
+        campaign_url: https://www.youtube.com/watch?v=8pNwbZrKSRo
+        quote: maybe doing more surveys to the public
+        reviewed_on: "2026-12-03"
+        finding_status: unresolved
+        text: "The Hamilton redevelopment process used a community survey. The meeting record does not establish that the city sent the survey with utility bills or began surveying residents more often."
+        sources: [hamilton_vision]
+        context_only_outcomes:
+          - source: hamilton_vision
+            excerpt: "Public meetings, and a community survey."
+    Tim Petri:
+      - heading: Pursue cost-effective infrastructure upgrades and repairs
+        campaign_url: https://www.yahoo.com/news/two-rivers-city-council-school-095547436.html
+        quote: Continue to work with department heads on most efficient and cost-effective ways for upgrading and repairing our present infrastructure.
+        reviewed_on: "2026-12-03"
+        finding_status: pursued
+        text: "Petri moved to award sewer-lining contracts of $774,726 in May 2025 and up to $759,000 in May 2026. Council approved both. Public Works identified lining as a lower-cost way to extend pipe life compared with digging up and replacing the mains. The awards document progress on repairs."
+        sources: [sewer_2025, sewer_2026]
+      - heading: Increase market-rate housing supply
+        campaign_url: https://www.youtube.com/watch?v=8pNwbZrKSRo
+        quote: we need to find some place to build some kind of market rate reasonable housing
+        reviewed_on: "2026-12-03"
+        finding_status: unresolved
+        text: "Petri voted to hire a broker to market city land at 18th and Hawthorne for housing. The listing authorized marketing. It set no housing prices or rents and produced no homes by itself."
+        sources: [housing_listing]
+  "2026-04-07":
+    Darla LeClair:
+      - heading: Prioritize lead service-line replacement
+        campaign_url: https://www.youtube.com/watch?v=RhG-NPrI65Q
+        quote: the lead service replacements. Um, that is that is something that we have to do.
+        reviewed_on: "2026-12-03"
+        finding_status: pursued
+        text: "LeClair voted yes on Aug. 3 to authorize up to $1.96 million for lead service-line replacement and the Lincoln Avenue water main. Council approved the financing 9–0. The city expected it to enable about 500 lead-line replacements in 2027. The vote authorized financing."
+        sources: [lead_financing]

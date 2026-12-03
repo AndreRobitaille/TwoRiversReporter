@@ -93,8 +93,10 @@ class CampaignPlatformReviewTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, @excluded.data.fetch("summary")
     @selection.publish!(@stage, @output.merge("groups" => [ @group.merge("heading" => "Replace pipes on one block") ]).to_json, correction: true)
     get member_path(@jordan)
-    assert_select "#promise-group-pending_review .promise-title", "Replace pipes on one block"
-    assert_select ".member-term-score", count: 0
+    assert_select "#promise-group-unresolved .promise-title", "Replace pipes on one block"
+    assert_select ".member-term-score", "0%"
+    assert_select "#promise-group-met", count: 0
+    assert_not_includes response.body, "The city approved funding."
     assert_equal 2, report.reload.promise_assessments.size
 
     # An intake cycle can change the campaign inventory while the next term
@@ -106,7 +108,8 @@ class CampaignPlatformReviewTest < ActionDispatch::IntegrationTest
     end
     assert_equal [ "pending_review" ], report.reload.promise_assessments.pluck("status")
     get member_path(@jordan)
-    assert_select "#promise-group-pending_review .promise-title", "Replace pipes on one block"
+    assert_select "#promise-group-unresolved .promise-title", "Replace pipes on one block"
+    assert_select ".member-term-score", "0%"
     assert_not_includes response.body, @excluded.data.fetch("summary")
   end
 
