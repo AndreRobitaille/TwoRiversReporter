@@ -1,10 +1,10 @@
 <% content_for(:title) { "#{@member.name} and #{@peer.name} — Council votes" } %>
 <% content_for(:description) { "Compare recorded Council votes by #{@member.name} and #{@peer.name} in Two Rivers, WI." } %>
-<article class="member-article">
+<article class="member-article member-pair-report">
   <%= link_to "← #{@member.name}’s profile", member_path(@member), class: "profile-return" %>
   <header class="member-article-header">
-    <h1 class="member-article-title">Voting together</h1>
-    <p><%= @member.name %> and <%= @peer.name %></p>
+    <h1 class="member-article-title">How they voted</h1>
+    <p><strong><%= @member.name %></strong> and <strong><%= @peer.name %></strong></p>
     <% if @record_period.selected %><p><%= council_period_label(@record_period.selected) %></p><% end %>
   </header>
   <% if gated_for_visitor? %>
@@ -13,11 +13,26 @@
     <%= gated_content do %>
       <% compared = @comparison.fetch(@show_divided ? :divided_compared : :compared) %>
       <% same = @comparison.fetch(@show_divided ? :divided_same : :same) %>
-      <p class="member-comparison-result"><%= compared.zero? ? "No comparable votes in this selection." : "Same vote on #{same} of #{compared} decisions." %></p>
+      <div class="vote-pair-summary">
+        <p class="member-comparison-result">
+          <% if compared.zero? %>
+            No comparable votes in this selection.
+          <% elsif @show_differences %>
+            Voted differently on <strong><%= compared - same %> of <%= compared %></strong> divided decisions.
+          <% else %>
+            Same vote on <strong><%= same %> of <%= compared %></strong> decisions.
+          <% end %>
+        </p>
+        <% if compared.positive? %>
+          <%= render "peer_bar", same: same, total: compared %>
+          <ul class="vote-key" role="list"><li><i></i><%= same %> same</li><li><i class="vote-minority"></i><%= compared - same %> different</li></ul>
+        <% end %>
+      </div>
       <% unless @record_period.selected %><p>Choose a documented Council term on the member's record to compare votes.</p><% end %>
       <nav class="member-vote-views" aria-label="Comparison views">
         <%= link_to "All compared votes", compare_member_path(@member, peer_id: @peer.id, term: @record_period.key), class: "btn btn--secondary", aria: { current: ("page" unless @show_divided) } %>
-        <%= link_to "Divided votes", compare_member_path(@member, peer_id: @peer.id, term: @record_period.key, subset: "divided"), class: "btn btn--secondary", aria: { current: ("page" if @show_divided) } %>
+        <%= link_to "Divided votes", compare_member_path(@member, peer_id: @peer.id, term: @record_period.key, subset: "divided"), class: "btn btn--secondary", aria: { current: ("page" if @show_divided && !@show_differences) } %>
+        <%= link_to "Where they differed", compare_member_path(@member, peer_id: @peer.id, term: @record_period.key, subset: "different"), class: "btn btn--secondary", aria: { current: ("page" if @show_differences) } %>
       </nav>
       <details class="member-comparison-method">
         <summary>What counts here</summary>
@@ -39,17 +54,20 @@
       <div id="comparison-votes" class="member-comparison-votes member-topic-votes">
         <% @comparison_rows.each do |row| %>
           <% motion = row.fetch(:motion) %>
-          <% decision_title = member_decision_title(motion) %>
+          <% decision_title = comparison_action(motion) %>
           <div class="member-vote-row" data-comparison-motion="<%= motion.id %>">
             <div class="member-vote-motion">
               <span class="member-vote-date"><%= motion.meeting.starts_at.strftime("%b %-d, %Y") %></span>
               <%= link_to decision_title, meeting_path(motion.meeting) %>
-              <span class="member-vote-split">Council: <%= motion.outcome.presence&.titleize || "Unknown" %> · <%= vote_split(motion) %></span>
+              <span class="member-vote-split">Council: <%= comparison_outcome(motion) %> · <%= row.fetch(:yes) %>-<%= row.fetch(:no) %> recorded yes/no</span>
+              <% if motion.agenda_item && decision_title != record_decision_title(motion) %>
+                <span class="vote-pair-subject"><%= record_decision_title(motion) %></span>
+              <% end %>
               <% if decision_title != motion.description %>
                 <details class="member-comparison-wording"><summary>Motion wording</summary><p><%= motion.description %></p></details>
               <% end %>
             </div>
-            <div class="member-comparison-ballots"><span><%= @member.name %>: <strong class="<%= vote_color_class(row.fetch(:own)) %>"><%= row.fetch(:own).titleize %></strong></span><span><%= @peer.name %>: <strong class="<%= vote_color_class(row.fetch(:other)) %>"><%= row.fetch(:other).titleize %></strong></span></div>
+            <div class="member-comparison-ballots"><span><%= @member.name %>: <strong><%= row.fetch(:own).titleize %></strong></span><span><%= @peer.name %>: <strong><%= row.fetch(:other).titleize %></strong></span></div>
           </div>
         <% end %>
       </div>

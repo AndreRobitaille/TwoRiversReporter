@@ -33,11 +33,15 @@
             <p>No proposals or requests are documented in the available records for this period.</p>
           <% end %>
         <% when "comparisons" %>
-          <h2>Voting comparisons</h2>
-          <% if @peer_comparisons.empty? && @staff_recommendations.empty? %>
-            <p>No voting comparisons are available for this period.</p>
+          <% if @record_period.selected %>
+            <div class="vote-report">
+              <%= render "council_split" %>
+              <%= render "peer_comparisons" %>
+              <%= render "split_issues" if @split_issues.any? %>
+            </div>
+          <% else %>
+            <p><%= @record_period.selectable.any? ? "Choose a Council term above to compare votes." : "No documented Council term is available for comparison." %></p>
           <% end %>
-          <%= render "peer_comparisons" %>
           <%= render "staff_recommendations" %>
         <% when "topic", "topics" %>
           <%= render "record_topic_content" %>

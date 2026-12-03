@@ -12,7 +12,9 @@ class MemberPeerVotesTest < ActionDispatch::IntegrationTest
       assert_select "#peer-comparisons", count: 0
       compare_url = record_member_path(@member, section: "comparisons")
       get css_select(".profile-record-nav a[href='#{compare_url}']").sole["href"]
-      assert_select "#peer-comparisons", text: /2 of 3.*0 of 1/m
+      assert_select ".vote-peer-fraction", text: "0 of 1 same"
+      assert_select ".vote-all-row strong", text: "67% same"
+      assert_select ".vote-all-row small", text: "2 of 3 votes"
       get compare_member_path(@member, peer_id: @peer.id, term: @period.period_key)
       assert_response :success
       assert_select ".member-comparison-result", text: "Same vote on 2 of 3 decisions."
@@ -33,8 +35,94 @@ class MemberPeerVotesTest < ActionDispatch::IntegrationTest
       path = record_member_path(@member, term: @period.period_key, section: "comparisons", anchor: "peer-comparisons")
       assert_select "a[href=?]", path
       get path
-      assert_select "#peer-comparisons", text: /2 of 3.*0 of 1/m
+      assert_select ".vote-peer-fraction", text: "0 of 1 same"
+      assert_select ".vote-all-row strong", text: "67% same"
+      assert_select ".vote-all-row small", text: "2 of 3 votes"
     end
+  end
+
+  test "the majority chart counts each eligible divided decision once and links to inspectable disagreements" do
+    others = 7.times.map { |index| Member.create!(name: "Council voter #{index}") }
+    # The split fixture starts with a yes from the member and a no from the peer.
+    others.each { |person| @split.votes.create!(member: person, value: "no") }
+    other_side = comparison_motion("Accept the other bridge proposal", own: "no")
+    others.each { |person| other_side.votes.create!(member: person, value: "no") }
+    unresolved = comparison_motion("Amend the crossing", peer: "no")
+    inferred = @derived.votes.find_by!(member: @peer)
+    inferred.update!(value: "no")
+    @agree.votes.create!(member: others.first, value: "no", evidence_basis: "attendance_derived")
+    get compare_member_path(@member, peer_id: @peer.id)
+    assert_select "[data-comparison-motion=?]", @agree.id, text: /2-0 recorded yes\/no/
+    get record_member_path(@member, section: "comparisons")
+    assert_select ".vote-stat", text: /1 of 2/
+    assert_select ".vote-minority-list li", text: /Reject the bridge alternative/
+    assert_select ".vote-overview .vote-note", text: /1 split decision with a tie or an uncertain majority/
+    assert_select ".vote-issue", text: /#{Regexp.escape(unresolved.description)}/
+    assert_select ".vote-issue", text: /Fund bridge landscaping/, count: 0
+    get css_select(".vote-difference-link").sole["href"]
+    assert_equal [ @split.id, other_side.id, unresolved.id ].sort, compared_ids.sort
+    assert_select ".member-comparison-result", text: "Voted differently on 3 of 3 divided decisions."
+    @split.votes.find_by!(member: @member).update!(value: "no")
+    get record_member_path(@member, section: "comparisons")
+    assert_select ".vote-stat", text: /1 of 1/
+    assert_select ".vote-minority-list", count: 0
+    SiteSetting.create!(access_mode: "gated", singleton_guard: 0)
+    get record_member_path(@member, section: "comparisons")
+    assert_select ".vote-report", count: 0
+    refute_includes response.body, other_side.description
+  end
+
+  test "an issue shows the actual action, both sides, and repeated agreement across shared decisions" do
+    topic = Topic.create!(name: "Water policy", status: "approved", resident_impact_score: 4)
+    colleague = Member.create!(name: "Cameron Shared")
+    [ "Discuss water testing", "Consider water rates" ].each do |title|
+      item = @comparison_meeting.agenda_items.create!(title: title)
+      item.topics << topic
+      vote = comparison_motion("Motion to table this item to the upcoming work session", peer: "no", agenda_item: item, outcome: "tabled")
+      vote.votes.create!(member: colleague, value: "yes")
+    end
+    get record_member_path(@member, section: "comparisons")
+    assert_select ".vote-issue h3 a[href=?]", topic_path(topic), text: "Water Policy", count: 1
+    assert_select ".vote-issue-title", text: "Postpone until the upcoming work session"
+    assert_select ".vote-issue-result", text: /Postponed.*2 yes, 1 no/m
+    assert_select ".vote-issue details", text: /all 2 split votes shown here.*Cameron Shared/
+    assert_select ".vote-peer-examples [data-kind=different]", text: /3 of 3/
+    assert_select ".vote-roll", text: /#{@peer.name}/, minimum: 2
+  end
+
+  test "new and corrected minutes update the agreement chart without duplicating a rerun" do
+    meeting = council_meeting("2025-06-16")
+    minutes = meeting.meeting_documents.create!(document_type: "minutes_pdf", source_url: "https://example.test/june-minutes.pdf")
+    path = record_member_path(@member, section: "comparisons")
+    get path
+    assert_select ".vote-all-row strong", text: "67% same"
+    [ [ "no", "50% same", "2 of 4 votes" ], [ "yes", "75% same", "3 of 4 votes" ] ].each do |peer_vote, rate, count|
+      text = "Bridge repairs. #{@member.name} voted yes. #{@peer.name} voted #{peer_vote}."
+      URI.stub(:open, ->(*) { StringIO.new(text) }) { Documents::DownloadJob.perform_now(minutes.id) }
+      Documents::PublishText.new(minutes.reload).call(raw_pages: [ text ], page_count: 1, quality: "text", extractor_version: "synthetic_v1")
+      ballots = [ { member: @member.name, value: "yes" }, { member: @peer.name, value: peer_vote } ]
+      attendance = { voting_members_present: [ @member.name, @peer.name ], voting_members_absent: [], non_voting_staff: [], guests: [] }
+      provider = Object.new
+      provider.define_singleton_method(:extract_votes) { |*| { motions: [ { description: "Fund bridge repairs", outcome: "passed", votes: ballots } ] }.to_json }
+      provider.define_singleton_method(:extract_committee_members) { |*| attendance.to_json }
+      Ai::OpenAiService.stub(:new, provider) do
+        ExtractVotesJob.perform_now(meeting.id)
+        ExtractCommitteeMembersJob.perform_now(meeting.id)
+      end
+      get path
+      assert_select ".vote-all-row strong", text: rate
+      assert_select ".vote-all-row small", text: count
+    end
+    published_ids = meeting.motions.reload.ids
+    Ai::OpenAiService.stub(:new, ->(*) { flunk "An unchanged import must reuse the published ballots" }) do
+      ExtractVotesJob.perform_now(meeting.id)
+      ExtractCommitteeMembersJob.perform_now(meeting.id)
+    end
+    get path
+    assert_equal published_ids, meeting.motions.reload.ids
+    assert_select ".vote-all-row small", text: "3 of 4 votes"
+    get css_select(".vote-all-row").sole["href"]
+    assert_select "[data-comparison-motion=?]", published_ids.sole, text: /Fund bridge repairs/
   end
 
   test "an amendment and final decision remain distinct while consent and topic links do not multiply votes" do

@@ -1,0 +1,10 @@
+<section id="split-issues" class="vote-issues" aria-labelledby="vote-issues-heading">
+  <h2 id="vote-issues-heading">What divided the Council?</h2>
+  <%= render partial: "split_issue", collection: @split_issues.first(3), as: :decisions %>
+  <% if @split_issues.size > 3 %>
+    <details class="vote-more-issues">
+      <summary>See <%= @split_issues.size - 3 %> more <%= "issue".pluralize(@split_issues.size - 3) %></summary>
+      <%= render partial: "split_issue", collection: @split_issues.drop(3), as: :decisions %>
+    </details>
+  <% end %>
+</section>

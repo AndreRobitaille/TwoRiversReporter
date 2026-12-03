@@ -120,3 +120,9 @@ or triggering the annual job.
 ### Joint development board records
 
 After the joint-board migration, run `bin/rails committees:reconcile_development_boards` once in the application environment. It reads saved minutes and agendas, attributes existing motions, reconciles inferred absences and refreshes both rosters. Running it again preserves recorded ballot identities. New joint minutes and agenda imports use the same attribution automatically.
+
+### Verifying Council vote comparisons
+
+From the City Council roster, open each member’s profile and follow **Compare votes**. The selected Council term should show the member’s split decisions and comparisons with colleagues who served at the same time. Open **Include unanimous decisions** and follow an agreement percentage. The pair’s vote count should match the fraction beside that percentage. Check one case on a phone and one on desktop. In gated mode use an authorized reporting view and verify the anonymous gate separately.
+
+The comparison reads published ballots on each request. There is no comparison backfill or new scheduled job. Normal meeting discovery runs at 11 p.m. Central with a 90-day lookback. A newly seated member needs a verified service period. For the joint-board release, use the reconciliation described above and the existing `civic_relationships:import` task for the reviewed local ties when those production data updates are authorized.

@@ -1,0 +1,33 @@
+<% majority = @split_counts.fetch(:majority, 0)
+   minority = @split_counts.fetch(:minority, 0)
+   undecided = @split_counts.fetch(:undetermined, 0)
+   classified = majority + minority %>
+<section class="vote-overview" aria-labelledby="split-heading">
+  <h2 id="split-heading">When the Council split</h2>
+  <% if classified.positive? %>
+    <p class="vote-stat"><strong><%= majority %></strong> of <%= classified %></p>
+    <p class="vote-stat-label">divided <%= "decision".pluralize(classified) %> where <%= @member.name.split.last %> voted with the majority</p>
+    <div class="vote-tiles" aria-hidden="true">
+      <% majority.times do %><i></i><% end %>
+      <% minority.times do %><i class="vote-minority"></i><% end %>
+    </div>
+    <ul class="vote-key" role="list">
+      <li><i></i><strong><%= majority %></strong> with the majority</li>
+      <li><i class="vote-minority"></i><strong><%= minority %></strong> in the minority</li>
+    </ul>
+    <% if minority.positive? %>
+      <details class="vote-minority-list">
+        <summary><%= minority == 1 ? "See the minority vote" : "See the #{minority} minority votes" %></summary>
+        <ul>
+          <% @minority_votes.each do |split| %>
+            <li><%= link_to comparison_action(split.motion), meeting_path(split.motion.meeting) %>
+              · <%= split.motion.meeting.starts_at.to_date.to_fs(:long) %> · Voted <%= split.own.titleize %></li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
+  <% else %>
+    <p><%= undecided.positive? ? "The recorded ballots do not establish a majority on these split votes." : "No divided Council votes were found for this member in the available records." %></p>
+  <% end %>
+  <% if undecided.positive? %><p class="vote-note"><%= pluralize(undecided, "split decision") %> with a tie or an uncertain majority.</p><% end %>
+</section>

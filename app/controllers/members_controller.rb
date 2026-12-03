@@ -92,11 +92,13 @@ class MembersController < ApplicationController
     @peer = ResidentContent::ElectionPublication.current.public_members.find(params[:peer_id])
     raise ActiveRecord::RecordNotFound if @peer == @member
     @record_period = ResidentContent::CouncilPeriod.new(@member, key: params[:term])
-    @show_divided = params[:subset] == "divided"
+    @show_differences = params[:subset] == "different"
+    @show_divided = @show_differences || params[:subset] == "divided"
     unless gated_for_visitor?
       attendance = ResidentContent::CouncilAttendance.new(@member, period: @record_period.selected).call
       @comparison = ResidentContent::PeerVotes.new(@member, attendance: attendance).compare(@peer)
       rows = @comparison.fetch(:rows).select { |row| row.fetch(:excluded).nil? && (!@show_divided || row.fetch(:divided)) }
+      rows = rows.reject { |row| row.fetch(:same) } if @show_differences
       @pagy, @comparison_rows = pagy(:offset, rows, limit: 25)
     end
     respond_to { |format| format.html }
@@ -348,7 +350,12 @@ class MembersController < ApplicationController
   end
 
   def load_vote_comparisons
-    @peer_comparisons = ResidentContent::PeerVotes.new(@member, attendance: council_attendance).summaries
+    report = ResidentContent::PeerVotes.new(@member, attendance: council_attendance)
+    @peer_comparisons = report.summaries
+    @peer_examples = report.peer_examples(@peer_comparisons)
+    @split_counts = report.splits.map(&:side).tally
+    @split_issues = report.issue_groups
+    @minority_votes = report.splits.select { |split| split.side == :minority }
     @staff_recommendations = ResidentContent::StaffRecommendations.new(@member, period: @record_period).groups
   end
 

@@ -8269,3 +8269,110 @@ turbo-frame[busy] .record-frame-loading { display: block; }
     column-gap: var(--space-6);
   }
 }
+
+/* Council voting comparisons */
+:is(.vote-report, .member-pair-report) {
+  --vote-teal: #167077;
+  --vote-ochre: #ac6921;
+  --vote-plum: #664964;
+}
+.vote-report {
+  display: grid;
+  grid-template-areas: "overview" "peers" "issues";
+  gap: var(--space-5);
+  align-items: start;
+}
+.vote-report > section { min-width: 0; }
+.vote-report h2 {
+  margin: 0;
+  color: var(--color-primary);
+  font: 750 clamp(1.25rem, 2.5vw, 1.65rem)/1.18 var(--font-display);
+}
+.vote-report summary { color: var(--color-primary); cursor: pointer; font-weight: 650; padding-block: var(--space-2); }
+.vote-report a { text-underline-offset: 0.18em; }
+.vote-report :is(summary, a):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.vote-report .vote-note { color: var(--color-text-secondary); font-size: var(--font-size-sm); margin: var(--space-2) 0; }
+.vote-overview, .vote-peers, .vote-issues { padding: clamp(1rem, 2vw, 1.65rem); }
+.vote-overview { grid-area: overview; background: #e1efec; border-top: 5px solid var(--vote-teal); }
+.vote-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: var(--space-3) 0 0;
+  color: var(--color-primary);
+  font: 650 1.5rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.vote-stat strong { font-size: clamp(3rem, 6vw, 4.2rem); letter-spacing: -0.045em; }
+.vote-stat-label { margin: var(--space-1) 0 var(--space-3); font-weight: 600; }
+.vote-tiles { display: flex; flex-wrap: wrap; gap: 3px; max-width: 29rem; }
+.vote-tiles i, .vote-key i, .vote-peer-bar i { background: var(--vote-teal); }
+.vote-tiles i { width: 0.85rem; height: 0.85rem; border-radius: 2px; }
+:is(.vote-report, .member-pair-report) i.vote-minority {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, #ffffff52 3px 4px), var(--vote-ochre);
+}
+.vote-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0; padding: 0; list-style: none; font-size: var(--font-size-sm); }
+.vote-key li { display: inline-flex; align-items: baseline; gap: 0.3em; }
+.vote-key i { width: 0.7rem; height: 0.7rem; border-radius: 2px; }
+.vote-overview .vote-minority-list { margin-top: var(--space-3); border-top: 1px solid #b2ccc7; }
+.vote-minority-list ul { padding-left: var(--space-4); margin: var(--space-2) 0; }
+.vote-minority-list li + li { margin-top: var(--space-2); }
+.vote-peers { grid-area: peers; background: var(--color-surface); border-top: 5px solid var(--vote-plum); }
+.vote-peers-list { padding: 0; margin: var(--space-3) 0; list-style: none; }
+.vote-peers-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.6rem;
+  align-items: center;
+  column-gap: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-2) 0;
+  min-height: 3.6rem;
+}
+.vote-peer-name, .vote-difference-link { color: var(--color-primary); text-decoration: underline; }
+.vote-peer-name { font-weight: 650; }
+.vote-peer-fraction { text-align: end; font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.vote-peer-bar { display: flex; height: 0.56rem; overflow: hidden; border-radius: 2px; margin-block: 0.3rem; }
+.vote-peer-bar i { flex-basis: 0; }
+.vote-difference-link { font-size: var(--font-size-sm); text-align: end; }
+.vote-all-peers { border-block: 1px solid var(--color-border); }
+.vote-all-peers ul { list-style: none; padding: 0; }
+.vote-all-peers li + li { border-top: 1px solid var(--color-border); }
+.vote-all-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding-block: var(--space-2);
+  color: var(--color-primary);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.vote-all-row :is(strong, small) { text-align: end; }
+.vote-all-row small { color: var(--color-text-secondary); }
+.vote-issues { grid-area: issues; background: var(--color-surface); border-top: 5px solid #305875; scroll-margin-top: calc(var(--nav-height) + var(--space-3)); }
+.vote-issue { --section-band-color: #305875; margin-top: var(--space-3); border: 1px solid var(--color-border); }
+.vote-issue:nth-of-type(3n + 2) { --section-band-color: var(--vote-plum); }
+.vote-issue:nth-of-type(3n) { --section-band-color: #305f56; }
+.vote-issue-body { padding: var(--space-2) var(--space-3); }
+.vote-issue-title { margin: var(--space-1) 0; font-weight: 600; }
+.vote-issue-result { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.vote-issue-result span { background: #e6f0f0; color: var(--color-primary); padding: 0.15rem 0.4rem; }
+.vote-issue-result span + span { color: #634729; background: #f7eddd; }
+.vote-roll { border-top: 1px solid var(--color-border); padding-block: var(--space-1); font-size: var(--font-size-sm); }
+.vote-roll p { margin: var(--space-1) 0; }
+.vote-more-issues { margin-top: var(--space-3); }
+@media (min-width: 54rem) {
+  .vote-report { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); grid-template-areas: "overview peers" "issues peers"; }
+}
+.vote-peer-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-2); margin-block: var(--space-3); }
+.vote-peer-examples a { display: grid; align-content: start; padding: var(--space-2); color: var(--color-primary); background: #e6f0f0; border-inline-start: 3px solid var(--vote-teal); font-size: var(--font-size-sm); }
+.vote-peer-examples a[data-kind="different"] { border-color: var(--vote-ochre); background: #f7eddd; color: #634729; }
+.vote-peer-examples strong { font: 750 var(--font-size-xl)/1.3 var(--font-display); }
+.vote-peer-examples a span:last-child { text-decoration: underline; }
+.member-pair-report { max-width: 55rem; }
+.vote-pair-summary { padding: var(--space-4); background: #e1efec; border-top: 4px solid var(--vote-teal); }
+.vote-pair-summary .member-comparison-result { margin: 0 0 var(--space-2); font-size: var(--font-size-lg); color: var(--color-primary); }
+.vote-pair-summary .vote-peer-bar { max-width: 26rem; }
+.vote-pair-summary .vote-key { margin-bottom: 0; }
+.vote-pair-subject { display: block; margin-top: var(--space-1); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.member-pair-report .member-comparison-ballots { color: var(--color-primary); background: #e6f0f0; padding: var(--space-2); }

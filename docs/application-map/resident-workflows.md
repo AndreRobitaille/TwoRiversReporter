@@ -840,7 +840,41 @@ rendered HTTP responses and did not exercise browser or production behavior.
   Source/report dates, conditions and body remain separate from member credit
   and campaign alignment. Reads use current saved evidence only; details are
   independent disclosures. See [issue-update evidence](council-issue-updates-2026-11-08.md).
-- **November 8 peer votes:** selected terms offer a closed alphabetical comparison
+- **December 3 visual vote comparisons (RES-10/11).** A Council term opens a
+  majority graphic, shared-vote bars and issue decisions. The page counts a
+  split once per substantive Council motion with recorded yes and no votes and
+  an attributable vote by the member. A tie or missing ballots sufficient to
+  close the margin leave the majority undetermined. The official outcome is
+  displayed independently. Readers can open one member's disagreements, see
+  each side of an issue, and follow the meeting. See the [member-page guidance](../ELECTION_FEATURES.md),
+  [HTTP checks](../../test/integration/member_peer_votes_test.rb) and [responsive
+  journeys](../../test/system/member_peer_votes_journeys_test.rb).
+
+  On `201c5638` plus working changes, local PostgreSQL and Chromium exercised
+  the desktop panels, phone navigation, disagreement filter, pagination,
+  meeting links, term return and reporting gate. The integration run covered
+  `member_peer_votes_test`, `member_profile_layout_test` and
+  `council_staff_recommendations_test`. The browser run covered the peer vote
+  and staff recommendation journeys. A test-only change treating a No majority
+  as a minority for every voter changed the expected 1 of 2 to 0 of 2. The
+  normal calculation passed on rerun. At 1366 and 390 pixels the local Derby
+  page displayed 49 majority votes among 50 classified split decisions. Its
+  disagreement link for Wachowski opened seven matching decisions. At 320
+  pixels the page fit without horizontal scrolling. These checks exercised
+  the stored ballots. Official minutes accuracy was outside this UI check.
+
+  On `a30e38bb` plus working changes, all nine development roster links led
+  through the member profile to eight graphical all-vote comparisons each.
+  The expanded rows show percentage agreement, the raw count and a link to
+  the ballots. The comparison only offers documented Council terms. Desktop
+  and phone checks covered the disclosure and the path back from a pair.
+  A PostgreSQL integration scenario sent new and corrected minutes through
+  the vote and attendance jobs using synthetic text and provider responses.
+  Agreement moved from 2/3 to 2/4 to 3/4, and a replay kept the four decisions
+  and the published motion ID. A test-only switch to disagreement produced
+  33% where the test expected 67%. The normal implementation passed on rerun. See the [publication-to-profile
+  regression](../../test/integration/member_peer_votes_test.rb).
+- **November 8 peer votes (earlier layout):** selected terms offered a closed alphabetical comparison
   table with inspectable shared yes/no fractions and a separate divided subset.
   The detail route preserves the term through pagination and source navigation,
   shows exclusions and keeps official outcomes separate. Corrected facts recalculate
