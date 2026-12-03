@@ -33,6 +33,16 @@ class MemberCouncilPeriodTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "comparison navigation uses documented Council terms from the full archive" do
+    get record_member_path(@member, term: "all")
+    get css_select(".profile-record-nav a").find { |link| link.text == "Compare votes" }["href"]
+    assert_select ".record-scope", text: /Since Apr 16, 2024/
+    assert_select ".record-scope a[href*='term=all']", count: 0
+    get css_select(".record-scope a").sole["href"]
+    assert_select ".record-scope", text: /Apr 20, 2021 – Apr 15, 2024/
+    assert_select ".vote-report"
+  end
+
   test "all records remains available while a selected period excludes other committees and cancellations" do
     other = Committee.create!(name: "Public Works", slug: "period-public-works")
     outside = council_meeting("2024-04-17", committee: other, attendance: "present")
@@ -75,9 +85,10 @@ class MemberCouncilPeriodTest < ActionDispatch::IntegrationTest
     end
     get member_path(@member, votes: "all")
     assert_select "#council-attendance [data-attendance-status=present] dd", text: "3"
-    assert_select "#council-attendance li", count: 3
-    assert_select "#council-attendance li", text: /May 1, 2024 · Special/, count: 1
-    assert_select "#council-attendance li", text: /May 2, 2024 · Organizational/, count: 1
+    rows = ResidentContent::CouncilAttendance.new(@member, period: @period).call.fetch(:rows)
+    meetings_and_types = rows.map { |row| [ row.fetch(:meeting).starts_at.to_date, row.fetch(:type) ] }
+    assert_equal [ [ Date.new(2024, 5, 2), "Organizational" ], [ Date.new(2024, 5, 1), "Special" ],
+      [ Date.new(2024, 4, 16), "Regular" ] ], meetings_and_types
     assert_select ".member-recorded-motion", text: "Actual Council title variant", count: 2
   end
 
@@ -100,8 +111,8 @@ class MemberCouncilPeriodTest < ActionDispatch::IntegrationTest
     duplicate = council_meeting("2024-04-16", attendance: "present")
     duplicate.meeting_documents.create!(document_type: "minutes_pdf", source_url: "https://example.test/richer-alias.pdf")
     get member_path(@member, term: @period.period_key, votes: "all")
-    assert_select "#council-attendance li", count: 1
-    assert_select "#council-attendance a[href=?]", meeting_path(duplicate)
+    assert_select "#council-attendance [data-attendance-status=present] dd", text: "1"
+    assert_equal duplicate.id, ResidentContent::CouncilAttendance.new(@member, period: @period).call.fetch(:rows).sole.fetch(:meeting).id
     assert_select ".member-recorded-motion", count: 25, text: /Current road/
     get member_path(@member, term: @period.period_key)
     assert_select ".member-vote-motion", count: 25, text: /Current road/

@@ -58,5 +58,5 @@
       <% if @pagy.last > 1 %><div class="member-vote-pages"><%= @pagy.series_nav(slots: 5, fragment: "recommendation-decisions", aria_label: "Recommendation pages").html_safe %></div><% end %>
     <% end %>
   <% end %>
-  <%= link_to "Back to #{@member.name}'s record", member_path(@member, term: @record_period.key, anchor: "staff-recommendations"), class: "back-link" %>
+  <%= link_to "Back to #{@member.name}'s record", record_member_path(@member, term: @record_period.key, section: "comparisons", anchor: "staff-recommendations"), class: "back-link" %>
 </article>

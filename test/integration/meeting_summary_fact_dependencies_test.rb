@@ -68,7 +68,7 @@ class MeetingSummaryFactDependenciesTest < ActionDispatch::IntegrationTest
     assert_includes @analysis_inputs.sole, "no=1"
     etag = response.headers.fetch("ETag")
     member = Member.find_by!(name: "Alex Example")
-    get member_path(member)
+    get record_member_path(member, votes: "all")
     assert_select ".member-vote-row", count: 1
     assert_select ".vote-value", text: "No", count: 1
     get "/api/v1/meetings", params: { q: OLD_CLAIM }, headers: @bearer
@@ -89,7 +89,7 @@ class MeetingSummaryFactDependenciesTest < ActionDispatch::IntegrationTest
         assert_empty response.parsed_body.fetch("data")
         get "/api/v1/meetings", params: { updated_since: since.iso8601(6) }, headers: @bearer
         assert_equal [ @meeting.id ], response.parsed_body.fetch("data").map { |row| row.fetch("id") }
-        get member_path(member)
+        get record_member_path(member, votes: "all")
         assert_select ".member-vote-row", count: 1
         assert_select ".vote-value", text: "Yes", count: 1
       end

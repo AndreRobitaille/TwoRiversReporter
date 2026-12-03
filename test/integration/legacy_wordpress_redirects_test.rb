@@ -24,12 +24,14 @@ class LegacyWordpressRedirectsTest < ActionDispatch::IntegrationTest
       committee.committee_type = "city"
       committee.status = "active"
     end
+    # The first two IDs are public redirect targets. Assign all three so the database
+    # sequence cannot hand the archive fixture one of those same IDs.
     Meeting.create!([
       { id: 357, body_name: "City Council Work Session", starts_at: Time.zone.local(2025, 2, 24, 18),
         detail_page_url: "https://example.com/council/2025-02-24" },
       { id: 358, body_name: "City Council", starts_at: Time.zone.local(2025, 3, 3, 18),
         detail_page_url: "https://example.com/council/2025-03-03" },
-      { body_name: "City Council", starts_at: Time.zone.local(2024, 12, 16, 18),
+      { id: 359, body_name: "City Council", starts_at: Time.zone.local(2024, 12, 16, 18),
         detail_page_url: "https://example.com/council/2024-12-16" }
     ])
     AddMoreLegacyWordpressRedirects.new.migrate(:up)

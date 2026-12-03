@@ -11,7 +11,7 @@ class CouncilSavedMotionActionsTest < ActionDispatch::IntegrationTest
     @meeting = @council.meetings.create!(body_name: "City Council", starts_at: Time.zone.parse("2025-06-16 18:00"),
       detail_page_url: "https://example.test/saved-motion-meeting")
     @proposal = "Motion made by Jordan Example to require short-term rental owners to live on site for part of the year. The motion received no second."
-    @portal = "Motion made by Taylor Example to create an online portal for paying rental license fees."
+    @portal = "Taylor Example made a motion to create an online portal for paying rental license fees."
     @procedural = "Motion made by Jordan Example to convene in closed session."
     @second = "The motion was seconded by Taylor Example."
     @saved_document = @meeting.meeting_documents.create!(document_type: "minutes_pdf", source_url: "https://example.test/saved-motion-minutes.pdf",
@@ -44,6 +44,22 @@ class CouncilSavedMotionActionsTest < ActionDispatch::IntegrationTest
         end
       end
     end
+  end
+
+  test "recorded work shows the result of the same motion on later requests" do
+    item = @meeting.agenda_items.find_by!(title: "License fee portal")
+    motion = @meeting.motions.create!(agenda_item: item,
+      description: "Motion to create an online portal for paying rental license fees", outcome: "passed")
+
+    get record_member_path(@taylor)
+    assert_select "[data-record-example=action]", text: /online portal for paying rental license fees.*Motion passed/m
+    get css_select(".record-topic-details turbo-frame").sole["src"]
+    assert_select "[data-record-example=action] a[href=?]", @saved_document.source_url
+
+    motion.update!(description: "Motion to replace the existing license application form")
+    get record_member_path(@taylor)
+    assert_select "[data-record-example=action]", text: /online portal for paying rental license fees/
+    assert_select "[data-record-example=action] strong", text: "Motion passed", count: 0
   end
 
   test "one shared comparison batch caches direct and negative results across people and prose changes" do

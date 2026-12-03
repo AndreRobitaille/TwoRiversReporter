@@ -4,8 +4,7 @@ module ResidentContent
 
     def initialize(member, key: nil, now: Time.current)
       @now = now
-      @periods = member.council_service_periods.newest_first
-        .includes(start_source_version: { file_attachment: :blob }, end_source_version: { file_attachment: :blob }).to_a
+      @periods = member.council_service_periods.newest_first.to_a
       current = member.member_positions.current.exists?(kind: "city_council")
       @selectable = periods.select do |period|
         period.started_on <= now.to_date && (period.ended_on || (period == periods.first && current))

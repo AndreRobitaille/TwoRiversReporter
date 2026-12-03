@@ -228,6 +228,8 @@ Committee descriptions are injected into AI prompts via
 `OpenAiService#prepare_committee_context` so the AI understands what each
 body does when generating summaries. Descriptions are editable via admin UI.
 
+The Business and Industrial Development Committee and Community Development Authority can share a meeting and minutes. Their separate roll calls establish board attendance. Each recorded motion and ballot keeps one identity. Board pages show decisions attributable to that board, and the shared meeting retains motions whose acting board is unclear.
+
 Related models:
 - **CommitteeAlias** — Maps historical/variant names to canonical committee
   (e.g., "Splash Pad and Ice Rink Planning Committee" → "Central Park West

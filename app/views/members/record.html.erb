@@ -1,0 +1,64 @@
+<% comparing = @record_section == "comparisons" %>
+<% if @committee_only %>
+  <% role = member_profile_role(@current_position, @origin_membership ? [@origin_membership] : @memberships) %>
+  <% content_for(:title) { "#{@member.name} — #{role} in Two Rivers, WI" } %>
+  <% content_for(:description) { [@member.name, role, "committee memberships, meeting attendance, and voting record in Two Rivers, WI"].join(" — ") } %>
+<% else %>
+  <% content_for(:title) { "#{@member.name} — #{comparing ? 'Compare votes' : 'Full record'}" } %>
+  <% content_for(:description) { "Public service records for #{@member.name} in Two Rivers, WI." } %>
+<% end %>
+<% content_for(:og_type) { "article" } %>
+
+<article class="member-article member-full-record">
+  <%= render "profile_header", show_membership_role: true, show_election_status: false,
+    show_term_dates: true, show_photo_credit: false %>
+  <%= render "profile_record_nav", current: (comparing && !gated_for_visitor? ? :comparisons : :record) unless @committee_only %>
+
+  <% if gated_for_visitor? %>
+    <%= render "record_service" if @record_section.nil? && !@show_all_votes %>
+    <%= render "voting_record", full_record: true %>
+  <% else %>
+    <%= gated_content do %>
+      <% if @record_section %>
+        <% unless comparing %>
+          <p class="record-overview-return"><%= link_to "Back to full record", record_member_path(@member, **@record_params.slice(:term, :committee)) %></p>
+        <% end %>
+        <%= render "record_scope" %>
+        <% case @record_section
+        when "actions" %>
+          <% if @recorded_actions.any? %>
+            <%= render "recorded_actions" %>
+          <% else %>
+            <h2>Work beyond votes</h2>
+            <p>No proposals or requests are documented in the available records for this period.</p>
+          <% end %>
+        <% when "comparisons" %>
+          <% if @record_period.selected %>
+            <div class="vote-report">
+              <%= render "council_split" %>
+              <%= render "peer_comparisons" %>
+              <%= render "split_issues" if @split_issues.any? %>
+            </div>
+          <% else %>
+            <p><%= @record_period.selectable.any? ? "Choose a Council term above to compare votes." : "No documented Council term is available for comparison." %></p>
+          <% end %>
+          <%= render "staff_recommendations" %>
+        <% when "topic", "topics" %>
+          <%= render "record_topic_content" %>
+        <% end %>
+      <% else %>
+        <div class="record-reading-layout">
+          <div class="profile-report-panel record-main">
+            <% if @record_lookup %>
+              <%= render "voting_record", full_record: true %>
+            <% else %>
+              <%= render "record_work" if @committee_only || @record_topics.featured.any? || !@has_recorded_votes %>
+              <%= render "record_vote_search" if @has_recorded_votes %>
+            <% end %>
+          </div>
+          <%= render "record_service" %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</article>

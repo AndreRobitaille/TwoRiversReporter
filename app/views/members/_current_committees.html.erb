@@ -1,0 +1,19 @@
+<section class="member-article-section">
+  <div class="home-section-header">
+    <%= render "shared/atom_marker" %>
+    <h2 class="section-label" id="current-committees">Current committees</h2>
+    <span class="section-line"></span>
+  </div>
+
+  <div class="member-committees">
+    <% if @memberships.empty? %><p class="section-empty">No current committee membership on record.</p><% end %>
+    <% @memberships.each do |cm| %>
+      <%= link_to committee_path(cm.committee.slug), class: "member-committee #{"member-committee--council" if cm.committee.name == "City Council"}" do %>
+        <span class="member-committee-name"><%= cm.committee.name %></span>
+        <% membership_badges(cm, include_default: true).each do |badge| %>
+          <span class="badge badge--<%= badge[:variant] %>"><%= badge[:label] %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

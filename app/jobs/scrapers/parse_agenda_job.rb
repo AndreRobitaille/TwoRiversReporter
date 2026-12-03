@@ -108,6 +108,7 @@ module Scrapers
 
         ActiveRecord::Base.transaction do
           result = Agendas::ReconcileItems.new(meeting: meeting, candidates: candidates).call
+          DevelopmentBoards::Reconcile.call(meeting)
         end
       end
 

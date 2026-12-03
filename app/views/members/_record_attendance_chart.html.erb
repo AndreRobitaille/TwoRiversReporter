@@ -1,0 +1,10 @@
+<%= render "attendance_strip", counts: counts %>
+<ul class="record-attendance-counts" role="list">
+  <% ResidentContent::CouncilAttendance::LABELS.each do |status, label| %>
+    <% count = counts.fetch(status) %>
+    <% if count.positive? %><li data-status="<%= status %>"><strong><%= count %></strong> <%= label.downcase %></li><% end %>
+  <% end %>
+</ul>
+<p class="record-sidebar-note">
+  <%= dates.first.strftime("%b %-d, %Y") %><%= " – #{dates.last.strftime('%b %-d, %Y')}" if dates.first != dates.last %>
+</p>

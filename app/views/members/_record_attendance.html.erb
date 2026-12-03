@@ -1,0 +1,23 @@
+<div id="attendance">
+  <%= render "council_attendance", attendance: @council_attendance if @council_attendance %>
+
+  <% if @attendance || (@separate_record && !@council_attendance) %>
+    <section class="member-article-section">
+      <div class="home-section-header">
+        <%= render "shared/atom_marker" %>
+        <h2 class="section-label"><%= @council_attendance ? "Other committee attendance" : "Recorded attendance" %></h2>
+        <span class="section-line"></span>
+      </div>
+
+      <div class="member-attendance-list">
+        <% if @attendance.blank? %><p>No attendance records are available for this period.</p><% end %>
+        <% Array(@attendance).each do |committee, data| %>
+          <div class="member-attendance-row">
+            <span class="member-attendance-committee"><%= committee.name %></span>
+            <span class="member-attendance-stat"><%= recorded_attendance_summary(data.fetch(:counts)) %></span>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

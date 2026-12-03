@@ -67,8 +67,7 @@ class MembersControllerTest < ActionDispatch::IntegrationTest
     board.committee_memberships.create!(member: member, role: "member", source: "admin_manual")
     get member_path(member)
     assert_select "#{nav} a[href=?]", member_path(member, anchor: "current-committees"), "2 current committees"
-    assert_select "#current-committees", "Current committees"
-    assert_select ".member-committees a[href=?]", committee_path(board.slug)
+    assert_select "#current-committees a[href=?]", member_path(member, committee: board.slug), text: board.name
     get member_path(member, committee: board.slug)
     assert_equal [ committees_path, committee_path(board.slug) ], css_select("#{nav} a").map { |a| a["href"] }
   end

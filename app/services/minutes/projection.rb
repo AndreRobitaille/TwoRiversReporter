@@ -25,7 +25,12 @@ module Minutes
         end
         add_absent_voting_members(motion, @meeting) if motion.votes.where.not(value: "absent").exists?
       end
-      Committees::MembershipReconciler.call(@meeting.committee) if @meeting.committee_id.present?
+      if DevelopmentBoards.joint?(@meeting.body_name)
+        DevelopmentBoards::Reconcile.call(@meeting)
+        DevelopmentBoards.reconcile_rosters
+      elsif @meeting.committee_id
+        Committees::MembershipReconciler.call(@meeting.committee)
+      end
       { "votes" => motions.any? ? "processed" : "empty", "attendance" => attendance_changed ? "processed" : "empty" }
     end
 
@@ -40,6 +45,9 @@ module Minutes
     end
 
     def add_absent_voting_members(motion, meeting)
+      # A combined attendance list cannot establish absence from this board’s vote.
+      return if DevelopmentBoards.joint?(meeting.body_name)
+
       existing_member_ids = motion.votes.pluck(:member_id)
       absent_members = meeting.meeting_attendances
         .voting_members

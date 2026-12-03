@@ -61,7 +61,8 @@ module Api
         def filter_meetings(records)
           if params[:committee_id].present?
             committee_id = integer_parameter(:committee_id, default: nil)
-            records = records.select { |record| record.committee_id == committee_id }
+            joint_board = Committee.where(id: committee_id, name: DevelopmentBoards::NAMES.values).exists?
+            records = records.select { |record| record.committee_id == committee_id || (joint_board && DevelopmentBoards.joint?(record.body_name)) }
           end
           %w[from to].each do |filter|
             next if params[filter].blank?

@@ -1,0 +1,6 @@
+<div class="recorded-ballot">
+  <span><%= @member.name.split.last %>’s vote <strong class="vote-value <%= vote_color_class(vote.value) %>"><%= vote.value&.titleize || "Unknown" %></strong></span>
+  <% outcome = vote.motion.outcome == "tabled" ? "Postponed" : vote.motion.outcome.presence&.titleize %>
+  <% split = vote_split(vote.motion) %>
+  <span>Decision <strong><%= outcome || "Unknown" %></strong><% unless split == "0-0" %> · <%= split.tr("-", "–") %> recorded yes/no<% end %></span>
+</div>

@@ -45,7 +45,7 @@ committees_data = [
   },
   {
     name: "Business and Industrial Development Committee",
-    description: "Same membership as the Community Development Authority. Meets at the same time. Advises the city council, city manager, and plan commission on industrial development. Promotes the city's industrial advantages, collects data on suitable industries, encourages proper zoning and industrialization, supports attracting new industries, assists businesses with community problems, and recommends the use of city-owned properties for industrial purposes.",
+    description: "Holds joint meetings with the Community Development Authority. Each board has its own roster and decisions. Advises the city council, city manager, and plan commission on industrial development. Promotes the city's industrial advantages, collects data on suitable industries, encourages proper zoning and industrialization, supports attracting new industries, assists businesses with community problems, and recommends the use of city-owned properties for industrial purposes.",
     committee_type: "city",
     status: "active",
     aliases: [ "Business and Industrial Development Committee Meeting", "BIDC", "BIDC Meeting", "Business and Industrial Development Committee - Community Development Authority Meeting" ]
@@ -84,7 +84,7 @@ committees_data = [
   },
   {
     name: "Community Development Authority",
-    description: "Same membership as the Business and Industrial Development Committee. Meets at the same time. Leads efforts to eliminate blight, promote urban renewal, and oversee housing and redevelopment projects in Two Rivers. Operates under state and federal laws to support community development and acts as the city's agent for redevelopment projects, ensuring alignment with the comprehensive plan.",
+    description: "Holds joint meetings with the Business and Industrial Development Committee. Each board has its own roster and decisions. Leads efforts to eliminate blight, promote urban renewal, and oversee housing and redevelopment projects in Two Rivers. Operates under state and federal laws to support community development and acts as the city's agent for redevelopment projects, ensuring alignment with the comprehensive plan.",
     committee_type: "city",
     status: "active",
     aliases: [ "Community Development Authority Meeting", "CDA", "CDA Meeting" ]

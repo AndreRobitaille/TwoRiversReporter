@@ -99,6 +99,14 @@ module MembersHelper
     period.ended_on ? "#{start_date} – #{period.ended_on.strftime('%b %-d, %Y')}" : "Since #{start_date}"
   end
 
+  def vote_agreement_percent(same, total)
+    percent = (100.0 * same / total).round
+    return "<1%" if percent.zero? && same.positive?
+    return ">99%" if percent == 100 && same < total
+
+    "#{percent}%"
+  end
+
   def peer_vote_fraction(same, compared)
     compared.zero? ? "Not available" : "#{same} of #{compared}"
   end
@@ -175,6 +183,51 @@ module MembersHelper
     else
       title.presence || "Motion description unavailable."
     end
+  end
+
+  def record_decision_title(motion)
+    member_decision_title(motion)
+      .sub(/\AAn Ordinance .+? Regarding /i, "")
+      .sub(/\s*\(tabled from [^)]+\)\z/i, "")
+      .sub(/,\s*located at parcel (?:no\.|number\b).*\z/i, "")
+  end
+
+  def comparison_outcome(motion)
+    motion.outcome == "tabled" ? "Postponed" : (motion.outcome.presence&.titleize || "Unknown")
+  end
+
+  def shared_side_names(decisions, member)
+    return [] unless decisions.map { |split| split.motion.agenda_item_id }.compact.uniq.many?
+
+    sides = decisions.map { |split| split.same_side.map(&:member) }
+    (sides.reduce(:&) - [ member ]).map(&:name).sort
+  end
+
+  def comparison_action(motion)
+    wording = motion.description.to_s.squish
+    title = record_decision_title(motion)
+    action = wording.sub(/\A(?:a )?motion to (?:waive reading and )?/i, "")
+    if action.blank? || action.match?(/\A(?:adopt|approve|authorize) the (?:resolution|ordinance)(?:, as recommended by .+)?[.!]?\z/i)
+      action = title.sub(/\AResolution (Approving|Adopting|Authorizing|Establishing|Discontinuing) /i) do
+        { "approving" => "Approve", "adopting" => "Adopt", "authorizing" => "Authorize",
+          "establishing" => "Establish", "discontinuing" => "End" }.fetch(Regexp.last_match(1).downcase) + " "
+      end
+    end
+    action.sub(/\Atable (?:this |the )?item to /i, "Postpone until ")
+      .sub(/\Adiscontinue fluoridation of the City of Two Rivers municipal water supply\.?\z/i, "End fluoridation of the city water supply")
+      .sub(/\A[[:lower:]]/, &:upcase)
+  end
+
+  def record_topic_title(group)
+    group.topic ? topic_title_case(group.topic.canonical_name) : record_decision_title(group.example.motion)
+  end
+
+  def record_motion_explanation(motion, title:)
+    text = motion.description.to_s.squish
+    return if text.blank? || text == title
+    return if text.match?(/\Amotion to (?:waive reading and )?(?:adopt|approve) the (?:ordinance|resolution)[.!]?\z/i)
+
+    text
   end
 
   def campaign_qualifications(statement)

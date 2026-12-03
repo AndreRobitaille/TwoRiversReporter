@@ -47,11 +47,15 @@ class MinutesPublicationJourneyTest < ActionDispatch::IntegrationTest
   def assert_member_record(motion, vote, attendance)
     Ai::OpenAiService.stub :new, ->(*) { flunk "Reading a member page must not dispatch AI" } do
       get member_path(@member)
+      assert_response :success
+      assert_select ".record-attendance-counts li", text: attendance, count: 1
+      archive = css_select(".record-vote-search a").find { |link| link.text == "Browse all recorded votes" }
+      assert archive, "The profile should link to its vote archive"
+      get archive["href"]
     end
     assert_response :success
     assert_select ".member-vote-row", count: 1
     assert_select ".member-vote-motion", text: /#{Regexp.escape(motion)}/
     assert_select ".vote-value", text: vote, count: 1
-    assert_select ".member-attendance-stat", text: /\b#{Regexp.escape(attendance)}/, count: 1
   end
 end

@@ -1,0 +1,4 @@
+<div class="vote-peer-bar" aria-hidden="true">
+  <% if same.positive? %><i style="flex-grow: <%= same %>"></i><% end %>
+  <% if total > same %><i class="vote-minority" style="flex-grow: <%= total - same %>"></i><% end %>
+</div>

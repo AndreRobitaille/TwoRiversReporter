@@ -148,11 +148,31 @@ class CouncilRecordedActionsTest < ActionDispatch::IntegrationTest
     ] }
     assert_no_difference("Vote.count") { assert_equal "completed", extract_recorded_actions(data).status }
     get record_member_path(@member)
+    assert_response :success
+    assert_select "#record-work-heading", text: "Work and decisions"
+    assert_select "[data-record-example=action]", text: /Advocated reconsidering the library funding increase/
+    assert_select "[data-record-example=action] a[href=?]", @document.source_url, count: 0
+    assert_not_includes response.body, quote
+    get css_select(".record-topic-details turbo-frame").sole["src"]
+    assert_select "[data-record-example=action] a[href=?]", @document.source_url
+    get record_member_path(@member, section: "actions")
+    assert_response :success
     assert_select "#recorded-actions [data-recorded-action=follow_up]", count: 1
     assert_select "#recorded-actions", text: /no clear consensus/
     assert_select "#recorded-actions summary", text: "Nov 24, 2025 · Source"
     assert_select "#recorded-actions blockquote", text: quote
     assert_select "#issue-updates [data-issue-update]", count: 0
+    SiteSetting.instance.update!(access_mode: "gated")
+    assert_no_queries_match(/FROM "(?:council_issue_reviews|meeting_summaries)"/) do
+      get record_member_path(@member)
+    end
+    assert_select ".gate-card"
+    assert_not_includes response.body, "Advocated reconsidering the library funding increase"
+    assert_no_queries_match(/FROM "(?:council_issue_reviews|meeting_summaries)"/) do
+      get record_member_path(@member, term: @period.period_key, section: "actions")
+    end
+    assert_select ".gate-card"
+    assert_not_includes response.body, quote
   end
 
   test "reporting is allowed for readers and verified Google but hidden from gated visitors" do

@@ -1,0 +1,37 @@
+<% example = decisions.find { |split| split.side == :minority } || decisions.first
+   motion = example.motion
+   title = comparison_action(motion)
+   topic = example.topic %>
+<article class="vote-issue">
+  <h3 class="profile-section-band"><%= topic ? link_to(topic_title_case(topic.canonical_name), topic_path(topic)) : record_decision_title(motion) %></h3>
+  <div class="vote-issue-body">
+    <% unless title.casecmp?(topic ? topic.canonical_name : record_decision_title(motion)) %><p class="vote-issue-title"><%= title %></p><% end %>
+    <p class="vote-note"><%= motion.meeting.starts_at.strftime("%b %-d, %Y") %></p>
+    <div class="vote-issue-result">
+      <span><%= @member.name.split.last %> voted <strong><%= example.own.titleize %></strong></span>
+      <span><strong><%= comparison_outcome(motion) %></strong>
+        · <%= example.yes.size %> yes, <%= example.no.size %> no</span>
+    </div>
+    <% if decisions.many? %>
+      <% classified = decisions.reject { |split| split.side == :undetermined } %>
+      <% if classified.any? %><p class="vote-note">In the minority on <%= classified.count { |split| split.side == :minority } %> of <%= pluralize(classified.size, "split vote") %> with a known majority on this issue.</p><% end %>
+    <% end %>
+    <details>
+      <summary>Who voted which way<%= " on all #{decisions.size} decisions" if decisions.many? %>?</summary>
+      <% together = shared_side_names(decisions, @member) %>
+      <% if together.any? %>
+        <p>Voted with <%= @member.name.split.last %> on all <%= decisions.size %> split votes shown here — <%= together.to_sentence %>.</p>
+      <% end %>
+      <% decisions.each do |split| %>
+        <% decision = split.motion %>
+        <div class="vote-roll">
+          <p><strong><%= decision.meeting.starts_at.strftime("%b %-d, %Y") %></strong> · <%= decision.description %></p>
+          <p><b>Yes</b> <%= split.yes.map { |vote| vote.member.name }.sort.to_sentence %></p>
+          <p><b>No</b> <%= split.no.map { |vote| vote.member.name }.sort.to_sentence %></p>
+          <p><%= comparison_outcome(decision) %>
+            · <%= link_to "Meeting and sources", meeting_path(decision.meeting) %></p>
+        </div>
+      <% end %>
+    </details>
+  </div>
+</article>

@@ -1,0 +1,19 @@
+<ul class="record-topic-list">
+  <% groups.each do |group| %>
+    <% title = record_topic_title(group) %>
+    <% details_path = record_member_path(@member, **@record_params.slice(:term, :committee), section: "topic", subject: group.key) %>
+    <li class="profile-report-group" data-record-topic="<%= group.key %>">
+      <h3 class="profile-section-band"><%= group.topic ? link_to(title, topic_path(group.topic)) : title %></h3>
+      <div class="record-topic-body">
+        <%= render "record_activity", entry: group.example, topic_title: title, show_sources: false %>
+        <details class="record-topic-details" data-controller="record-disclosure" data-action="toggle->record-disclosure#load">
+          <summary>Details and sources <span class="sr-only">for <%= title %></span></summary>
+          <%= turbo_frame_tag "record-details-#{group.key}", src: details_path, loading: :lazy, target: "_top", data: { record_disclosure_target: "frame" } do %>
+            <p class="record-frame-loading" role="status">Loading the record…</p>
+            <p class="record-frame-fallback"><%= link_to "Read the work and sources", details_path %></p>
+          <% end %>
+        </details>
+      </div>
+    </li>
+  <% end %>
+</ul>

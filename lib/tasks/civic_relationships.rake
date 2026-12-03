@@ -1,5 +1,5 @@
 namespace :civic_relationships do
-  desc "Import the four reviewed Local ties and their verified historical or committee records"
+  desc "Import reviewed Local ties and their verified historical or committee records"
   task import: :environment do
     rows = YAML.safe_load_file(Rails.root.join("config/council_civic_connections.yml"))
     CivicRelationship.transaction do
@@ -12,7 +12,8 @@ namespace :civic_relationships do
       end
 
       aging = Committee.find_by!(name: "Committee on Aging")
-      { "Mark Bittner" => "City Council Representative", "Betty Bittner" => "Citizen Member" }.each do |name, title|
+      { "Mark Bittner" => "City Council Representative", "Betty Bittner" => "Citizen Member",
+        "Pamela Stephens" => nil }.each do |name, title|
         member = Member.find_by(name: name) || MemberAlias.find_by!(name: name).member
         minutes = Minutes::VotingRecord.latest_for(member, aging.name)
         next unless minutes
@@ -23,7 +24,7 @@ namespace :civic_relationships do
         membership = memberships.current.first_or_initialize
         next if membership.source.in?(%w[official_roster organization_roster admin_manual]) && membership.persisted?
 
-        membership.update!(role: "member", position_title: title, source: "admin_manual",
+        membership.update!(role: "member", position_title: title || membership.position_title, source: "admin_manual",
           source_url: minutes.source_url, verified_at: Time.current)
       end
 

@@ -1,0 +1,11 @@
+<div class="committee-activity-item">
+  <p><%= board_decision.description %></p>
+  <%= board_decision.meeting.starts_at.to_date.to_fs(:long) %>
+  <% if board_decision.outcome.present? %> · <%= board_decision.outcome.humanize %><% end %>
+  <% source = board_decision.meeting.latest_documents("minutes_pdf", "minutes_html").first %>
+  <% if (url = safe_external_url(source&.source_url)) != "#" %>
+    · <%= link_to "Meeting minutes", url %>
+  <% else %>
+    · <%= link_to "Meeting record", meeting_path(board_decision.meeting) %>
+  <% end %>
+</div>

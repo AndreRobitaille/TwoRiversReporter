@@ -1,6 +1,7 @@
 <% evidence = action.fetch(:evidence) %>
 <div class="member-campaign-position" data-recorded-action="<%= evidence.fetch("kind") %>">
   <p><%= evidence.fetch("summary") %></p>
+  <% if action[:decision].present? %><p><strong>Motion <%= action.fetch(:decision).humanize.downcase %></strong></p><% end %>
   <details class="member-campaign-context">
     <summary><%= Date.iso8601(evidence.fetch("occurred_on")).strftime("%b %-d, %Y") %> · Source</summary>
     <blockquote><%= evidence.fetch("quote") %></blockquote>

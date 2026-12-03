@@ -48,7 +48,7 @@ class CandidatePortraitsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a newer article updates the image and attribution on both public pages even after an older import" do
+  test "a newer article updates public photos and saved attribution even after an older import" do
     first = article("last-election", IMAGE, date: Date.new(2024, 3, 27))
     refresh_with_image(100, 200)
     photo = CandidatePortrait.sole
@@ -137,9 +137,13 @@ class CandidatePortraitsTest < ActionDispatch::IntegrationTest
     get committee_path(@council.slug)
     src = assert_select("#spring-election img").first["src"]
     assert_select "#current-members img", count: 0
-    get member_path(@member)
-    assert_select ".member-article-header img[src=?]", src
-    assert_select ".portrait-credit a[href=?]", source.source_url, text: source.publisher
+    [ member_path(@member), record_member_path(@member) ].each do |path|
+      get path
+      assert_select ".member-article-header img[src=?]", src
+      assert_select ".member-article-header .portrait-credit", count: 0
+    end
+    assert_equal source.source_url, CandidatePortrait.sole.source_url
+    assert_equal source.publisher, CandidatePortrait.sole.publisher
     get src
     assert_response :success
     assert_equal "image/jpeg", response.media_type

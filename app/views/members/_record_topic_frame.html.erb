@@ -1,0 +1,8 @@
+<% frame_id = @record_section == "topics" ? "record-more-topics" : "record-details-#{params[:subject]}" %>
+<%= turbo_frame_tag frame_id, target: "_top" do %>
+  <% if gated_for_visitor? %>
+    <%= render "shared/gate" %>
+  <% else %>
+    <%= gated_content { render "record_topic_content", inline: true } %>
+  <% end %>
+<% end %>

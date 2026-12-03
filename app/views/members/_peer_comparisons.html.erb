@@ -1,22 +1,63 @@
-<% if @peer_comparisons&.any? %>
-  <details class="member-peer-comparisons" id="peer-comparisons">
-    <summary>Voting with other members</summary>
-    <p>How often they cast the same yes/no vote.</p>
-    <div class="member-peer-table">
-      <table>
-        <thead><tr><th scope="col">Member</th><th scope="col">All compared votes</th><th scope="col">Divided votes</th></tr></thead>
-        <tbody>
-          <% @peer_comparisons.each do |comparison| %>
-            <% peer = comparison.fetch(:peer) %>
-            <tr>
-              <th scope="row"><%= link_to peer.name, member_path(peer) %></th>
-              <td><%= link_to peer_vote_fraction(comparison.fetch(:same), comparison.fetch(:compared)), compare_member_path(@member, peer_id: peer.id, term: @record_period.key) %></td>
-              <td><%= link_to peer_vote_fraction(comparison.fetch(:divided_same), comparison.fetch(:divided_compared)), compare_member_path(@member, peer_id: peer.id, term: @record_period.key, subset: "divided") %></td>
-            </tr>
+<% if @peer_comparisons.any? %>
+  <section class="vote-peers" id="peer-comparisons" aria-labelledby="vote-peers-heading">
+    <h2 id="vote-peers-heading">Who voted with <%= @member.name.split.last %>?</h2>
+    <p class="vote-note">Compared when the Council split and both members cast a yes or no vote.</p>
+    <% if @peer_examples.any? %>
+      <div class="vote-peer-examples">
+        <% @peer_examples.each do |example| %>
+          <% same = example[:kind] == :same %>
+          <%= link_to compare_member_path(@member, peer_id: example[:peer].id, term: @record_period.key, subset: same ? "divided" : "different"), data: { kind: example[:kind] } do %>
+            <span>Voted <%= same ? "together" : "differently" %></span>
+            <strong><%= example[:count] %> of <%= example[:total] %></strong>
+            <span>with <%= example[:peer].name %></span>
           <% end %>
-        </tbody>
-      </table>
-    </div>
-    <p class="member-attendance-coverage">Comparisons require documented shared service dates. Open a count to see its votes and exclusions.</p>
-  </details>
+        <% end %>
+      </div>
+    <% end %>
+    <ul class="vote-key" role="list"><li><i></i>Same vote</li><li><i class="vote-minority"></i>Different vote</li></ul>
+    <ul class="vote-peers-list" role="list">
+      <% @peer_comparisons.each do |comparison| %>
+        <% peer = comparison.fetch(:peer)
+           total = comparison.fetch(:divided_compared)
+           same = comparison.fetch(:divided_same)
+           path_options = { peer_id: peer.id, term: @record_period.key } %>
+        <li>
+          <%= link_to peer.name, compare_member_path(@member, **path_options, subset: "divided"), class: "vote-peer-name" %>
+          <% if total.positive? %>
+            <span class="vote-peer-fraction"><strong><%= same %></strong> of <%= total %> same</span>
+            <%= render "peer_bar", same: same, total: total %>
+            <% if total > same %>
+              <%= link_to "#{total - same} differed", compare_member_path(@member, **path_options, subset: "different"),
+                aria: { label: "See the votes where #{peer.name} and #{@member.name} differed" }, class: "vote-difference-link" %>
+            <% end %>
+          <% else %>
+            <span class="vote-note">No shared split votes</span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <details class="vote-all-peers">
+      <summary>Include unanimous decisions</summary>
+      <ul>
+        <% @peer_comparisons.each do |comparison| %>
+          <% peer = comparison.fetch(:peer)
+             same = comparison.fetch(:same)
+             total = comparison.fetch(:compared) %>
+          <li>
+            <% if total.positive? %>
+              <%= link_to compare_member_path(@member, peer_id: peer.id, term: @record_period.key), class: "vote-all-row" do %>
+                <span class="vote-peer-name"><%= peer.name %></span>
+                <strong><%= vote_agreement_percent(same, total) %> same</strong>
+                <%= render "peer_bar", same: same, total: total %>
+                <small><%= same %> of <%= total %> votes</small>
+              <% end %>
+            <% else %>
+              <span><%= peer.name %> · No shared votes</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+    <p class="vote-note">Counts cover available records during shared Council service. Routine motions are excluded.</p>
+  </section>
 <% end %>

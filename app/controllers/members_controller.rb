@@ -4,6 +4,8 @@ class MembersController < ApplicationController
   before_action :load_profile, only: %i[show record campaign issues]
 
   def show
+    return render_record if @committee_only && params[:statement].blank?
+
     load_election_context unless gated_for_visitor?
     if !gated_for_visitor? && @current_position&.kind == "city_council" && @record_period.selected
       @term_summary = CouncilTermSummary.find_by(member: @member, term_started_on: @record_period.selected.started_on)
@@ -64,16 +66,7 @@ class MembersController < ApplicationController
   end
 
   def record
-    @separate_record = true
-    if params[:votes] == "all"
-      unless gated_for_visitor?
-        ids = ResidentContent::CouncilAttendance.new(@member, period: @record_period.selected).meeting_ids if @record_period.selected
-        load_votes(ResidentContent::OfficialProfile.new(@member, council_meeting_ids: ids))
-      end
-      return render :vote_search
-    end
-    load_record
-    render :show
+    render_record
   end
 
   def campaign
@@ -99,11 +92,13 @@ class MembersController < ApplicationController
     @peer = ResidentContent::ElectionPublication.current.public_members.find(params[:peer_id])
     raise ActiveRecord::RecordNotFound if @peer == @member
     @record_period = ResidentContent::CouncilPeriod.new(@member, key: params[:term])
-    @show_divided = params[:subset] == "divided"
+    @show_differences = params[:subset] == "different"
+    @show_divided = @show_differences || params[:subset] == "divided"
     unless gated_for_visitor?
       attendance = ResidentContent::CouncilAttendance.new(@member, period: @record_period.selected).call
       @comparison = ResidentContent::PeerVotes.new(@member, attendance: attendance).compare(@peer)
       rows = @comparison.fetch(:rows).select { |row| row.fetch(:excluded).nil? && (!@show_divided || row.fetch(:divided)) }
+      rows = rows.reject { |row| row.fetch(:same) } if @show_differences
       @pagy, @comparison_rows = pagy(:offset, rows, limit: 25)
     end
     respond_to { |format| format.html }
@@ -124,6 +119,38 @@ class MembersController < ApplicationController
   end
 
   private
+
+  def render_record
+    @separate_record = true
+    @record_params[:committee] = @origin_committee.slug if @origin_committee
+    if params[:section] == "attendance"
+      return redirect_to record_member_path(@member, **@record_params.slice(:term, :committee), anchor: "attendance")
+    end
+
+    @record_section = params[:section].presence_in(%w[actions comparisons topic topics])
+    @show_all_votes = params[:votes] == "all" && @record_section.nil?
+    @record_lookup = @record_section.nil? && params.slice(:votes, :page, :q, :topic, :body, :split, :kind).values.any?(&:present?)
+    if gated_for_visitor?
+      load_record_attendance if @record_section.nil? && !@show_all_votes
+    else
+      case @record_section
+      when "actions"
+        @recorded_actions = ResidentContent::RecordedActions.new(@member, period: @record_period).call
+      when "comparisons"
+        load_vote_comparisons
+      when "topic", "topics"
+        load_record_topic_details
+      else
+        @record_lookup ? load_record_lookup : load_record_overview
+      end
+    end
+    @record_council = council_committee if @record_section.nil? && @council_attendance
+    if turbo_frame_request? && @record_section.in?(%w[topic topics])
+      return render partial: "record_topic_frame"
+    end
+
+    render :record
+  end
 
   def member_names
     @member_names ||= [ @member.name, *@member.member_aliases.pluck(:name) ]
@@ -173,16 +200,20 @@ class MembersController < ApplicationController
 
   def load_committee_navigation(memberships)
     committees = @memberships.map(&:committee)
-    roster = committees.find { |committee| committee.slug == params[:committee] }
+    @origin_membership = @memberships.find { |membership| membership.committee.slug == params[:committee] }
+    @origin_committee = @origin_membership&.committee
     council_membership = @memberships.find { |membership| membership.committee.name == "City Council" }
     @council_profile = council_membership&.role.present? || @has_election_profile
     council = council_membership&.committee
     council ||= council_committee if @current_position&.kind == "city_council" || @has_election_profile
-    @profile_committees = [ roster, council ].compact.uniq
+    @profile_committees = [ @origin_committee, council ].compact.uniq
     @profile_committees = committees if committees.one? && @profile_committees.empty?
     if committees.empty? && @profile_committees.empty?
       @former_committee = memberships.where.not(ended_on: nil).order(ended_on: :desc, id: :desc).first&.committee
     end
+    committee_service = committees.any? || (@former_committee && @former_committee.name != "City Council")
+    @committee_only = committee_service && !council_membership && !@current_position && @service_periods.empty? && !@election
+    @record_committee = @origin_committee if @committee_only
   end
 
   def council_committee
@@ -224,8 +255,8 @@ class MembersController < ApplicationController
     end
   end
 
-  def council_attendance
-    ResidentContent::CouncilAttendance.new(@member, period: @record_period.selected).call
+  def council_attendance(period = @record_period.selected)
+    ResidentContent::CouncilAttendance.new(@member, period: period).call
   end
 
   def issue_updates
@@ -252,24 +283,80 @@ class MembersController < ApplicationController
   end
 
   def load_record
-    @council_attendance = council_attendance
-    if @council_attendance && (coverage = SiteSetting.instance.council_coverage).present? &&
-        @council_attendance.fetch(:period).started_on.iso8601 == coverage["from"] && @council_attendance.fetch(:period).ended_on.nil?
-      @council_coverage = coverage
-    end
-    meeting_ids = @council_attendance&.fetch(:meeting_ids)
-    profile = ResidentContent::OfficialProfile.new(@member,
-      council_meeting_ids: (@record_period.selected ? meeting_ids || [] : nil), during: @record_period.range)
-    @attendance = profile.recorded_attendance(excluding_committee_id: @council_attendance&.fetch(:committee_id))
+    profile = load_record_attendance
     return if gated_for_visitor?
 
     load_campaign_comparisons unless @separate_record
     @recorded_actions = ResidentContent::RecordedActions.new(@member, period: @record_period).call
     @formal_cases = ResidentContent::FormalCases.new(@member, period: @record_period).call
     @issue_updates = issue_updates unless @separate_record
-    @peer_comparisons = ResidentContent::PeerVotes.new(@member, attendance: @council_attendance).summaries
-    @staff_recommendations = ResidentContent::StaffRecommendations.new(@member, period: @record_period).groups
     load_votes(profile)
+  end
+
+  def load_record_overview
+    profile = load_record_attendance
+    load_record_topics(profile)
+    @has_recorded_votes = @record_committee ? profile.votes.exists? : @member.votes.exists?
+    load_election_context if @committee_only
+    @formal_cases = ResidentContent::FormalCases.new(@member, period: @record_period).call
+  end
+
+  def load_record_topic_details
+    ids = ResidentContent::CouncilAttendance.new(@member, period: @record_period.selected).meeting_ids if @record_period.selected
+    load_record_topics(ResidentContent::OfficialProfile.new(@member, council_meeting_ids: ids, committee: @record_committee))
+    if @record_section == "topics"
+      @record_topic_query = params[:q].is_a?(String) ? params[:q].strip.first(200) : ""
+      groups = @record_topic_query.present? ? @record_topics.search(@record_topic_query) : @record_topics.more
+      @pagy, @additional_record_topics = pagy(:offset, groups, limit: 8)
+      return
+    end
+
+    @record_topic = @record_topics.groups.find { |group| group.key == params[:subject] }
+    raise ActiveRecord::RecordNotFound unless @record_topic
+
+    preload_vote_sources(@record_topic.entries.filter_map(&:vote))
+  end
+
+  def load_record_topics(profile)
+    actions = ResidentContent::RecordedActions.new(@member, period: @record_period).call
+    @record_topics = ResidentContent::RecordTopics.new(profile, actions: actions)
+  end
+
+  def load_record_lookup
+    # Searching the vote archive does not change the attendance summary.
+    attendance_period = @record_period
+    if @record_period.selected != @record_period.selectable.first
+      attendance_period = ResidentContent::CouncilPeriod.new(@member)
+    end
+    load_record_attendance(attendance_period)
+    if @record_period.selected
+      ids = @council_attendance.fetch(:meeting_ids) if @record_period.selected == attendance_period.selected && @council_attendance
+      ids ||= ResidentContent::CouncilAttendance.new(@member, period: @record_period.selected).meeting_ids
+    end
+    load_votes(ResidentContent::OfficialProfile.new(@member, council_meeting_ids: ids, committee: @record_committee))
+  end
+
+  def load_record_attendance(period = @record_period)
+    @council_attendance = council_attendance(period.selected)
+    if @council_attendance && (coverage = SiteSetting.instance.council_coverage).present? &&
+        @council_attendance.fetch(:period).started_on.iso8601 == coverage["from"] && @council_attendance.fetch(:period).ended_on.nil?
+      @council_coverage = coverage
+    end
+    meeting_ids = @council_attendance&.fetch(:meeting_ids)
+    profile = ResidentContent::OfficialProfile.new(@member,
+      council_meeting_ids: (period.selected ? meeting_ids || [] : nil), during: period.range, committee: @record_committee)
+    @attendance = profile.recorded_attendance(excluding_committee_id: @council_attendance&.fetch(:committee_id))
+    profile
+  end
+
+  def load_vote_comparisons
+    report = ResidentContent::PeerVotes.new(@member, attendance: council_attendance)
+    @peer_comparisons = report.summaries
+    @peer_examples = report.peer_examples(@peer_comparisons)
+    @split_counts = report.splits.map(&:side).tally
+    @split_issues = report.issue_groups
+    @minority_votes = report.splits.select { |split| split.side == :minority }
+    @staff_recommendations = ResidentContent::StaffRecommendations.new(@member, period: @record_period).groups
   end
 
   def load_votes(profile)
@@ -279,12 +366,17 @@ class MembersController < ApplicationController
     filtered_votes = @vote_filters.call(featured: !@show_all_votes)
     if @show_all_votes
       @pagy, @recorded_votes = pagy(:offset, filtered_votes, limit: 25)
-      ActiveRecord::Associations::Preloader.new(records: @recorded_votes.map(&:motion), associations: [
-        { meeting: :meeting_documents }, { decision_observation: :minutes_extraction }
-      ]).call
+      preload_vote_sources(@recorded_votes)
     else
       @pagy, featured_votes = pagy(:offset, filtered_votes, limit: 25)
       @topic_groups, @other_votes = profile.vote_groups(featured_votes)
+      preload_vote_sources(featured_votes) if @separate_record
     end
+  end
+
+  def preload_vote_sources(votes)
+    ActiveRecord::Associations::Preloader.new(records: votes.map(&:motion), associations: [
+      { meeting: :meeting_documents }, { decision_observation: :minutes_extraction }
+    ]).call
   end
 end

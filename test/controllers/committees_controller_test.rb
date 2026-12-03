@@ -48,6 +48,25 @@ class CommitteesControllerTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "a direct committee visit has a directory link above the title even without a roster" do
+    [ @council, @plan_commission, @dormant_empty ].each do |committee|
+      get committee_path(committee.slug)
+      assert_response :success
+      assert_select ".committee-article-header nav a[href=?]", committees_path, text: "All committees", count: 1
+      link = css_select(".committee-article-header nav a").sole
+      assert_select ".committee-article-header nav ~ h1", text: committee.name
+      get link["href"]
+      assert_response :success
+      assert_select ".committees-council-hero"
+    end
+
+    reset!
+    SiteSetting.instance.update!(access_mode: "gated")
+    get committee_path(@plan_commission.slug)
+    assert_select ".gate-card"
+    assert_select ".committee-article-header nav a[href=?]", committees_path, text: "All committees"
+  end
+
   test "index returns success" do
     get committees_url
     assert_response :success

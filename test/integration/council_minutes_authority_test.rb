@@ -26,6 +26,7 @@ class CouncilMinutesAuthorityTest < ActionDispatch::IntegrationTest
     get member_path(@member)
     assert_select "#recorded-actions [data-recorded-action]", count: 1
     assert_select "#issue-updates [data-issue-update]", count: 1
+    get record_member_path(@member, section: "comparisons")
     assert_select "#staff-recommendations", count: 1
     votes = Vote.order(:id).pluck(:id, :value)
 
@@ -44,6 +45,7 @@ class CouncilMinutesAuthorityTest < ActionDispatch::IntegrationTest
         get member_path(@member)
         assert_select "#recorded-actions", count: 0
         assert_select "#issue-updates", count: 0
+        get record_member_path(@member, section: "comparisons")
         assert_select "#staff-recommendations", count: 1
       end
     end
@@ -57,6 +59,7 @@ class CouncilMinutesAuthorityTest < ActionDispatch::IntegrationTest
     get member_path(@member)
     assert_select "#recorded-actions", count: 0
     assert_select "#issue-updates", count: 0
+    get record_member_path(@member, section: "comparisons")
     assert_select "#staff-recommendations", count: 1
     assert_empty ResidentContent::RecordedActions.new(@member, period: ResidentContent::CouncilPeriod.new(@member, key: "all")).call
   end

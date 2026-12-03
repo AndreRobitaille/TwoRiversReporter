@@ -341,6 +341,26 @@ class MinutesFactPublicationTest < ActiveJob::TestCase
     assert_equal 1, MinutesExtraction.where(kind: "attendance").count
   end
 
+  test "publishing a new joint meeting preserves two separately labeled votes on an identically worded motion" do
+    bidc, cda = DevelopmentBoards::NAMES.values.map { |name| Committee.create!(name: name) }
+    @meeting.update!(body_name: "CDA / BIDC", committee: bidc)
+    wording = "Approve the preliminary site plan"
+    excerpts = %w[CDA BIDC].map { |code| "#{code}: A motion was made by Alex Example to approve the preliminary site plan as previously approved by the BIDC and CDA." }
+    revision("joint", "Roll call. BIDC Members: Alex Example. Absent: Blair Example. CDA Members: Alex Example. Public input. #{excerpts.join(" ")}")
+    response = { motions: excerpts.map { |excerpt| { description: wording, source_excerpt: excerpt, outcome: "passed",
+      votes: [ { member: "Alex Example", value: "yes" } ] } } }.to_json
+    provider = Object.new
+    provider.define_singleton_method(:extract_votes) { |*args, **kwargs| response }
+    run_attendance
+    with_provider(provider) { ExtractVotesJob.perform_now(@meeting.id) }
+    member = Member.find_by!(name: "Alex Example")
+    assert_equal [ cda.id, bidc.id ], @meeting.motions.order(:id).pluck(:acting_committee_id)
+    assert_equal [ member.id, member.id ], @meeting.motions.order(:id).pluck(:moved_by_id)
+    assert_equal 2, member.votes.count
+    assert_equal [ bidc.id, cda.id ].sort, member.committee_memberships.current.pluck(:committee_id).sort
+    assert_equal [ bidc.id ], Member.find_by!(name: "Blair Example").votes.joins(:motion).pluck("motions.acting_committee_id")
+  end
+
   private
 
   def revision(bytes, text)

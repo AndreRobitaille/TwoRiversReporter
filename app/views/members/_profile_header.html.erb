@@ -11,7 +11,7 @@
             <li><%= link_to pluralize(@memberships.size, "current committee"), member_path(@member, anchor: "current-committees") %></li>
           <% end %>
           <% @profile_committees.each do |committee| %>
-            <li><%= link_to committee.name, committee_path(committee.slug) %></li>
+            <li><%= link_to (@record_committee == committee && !gated_for_visitor? ? "#{committee.name} roster" : committee.name), committee_path(committee.slug) %></li>
           <% end %>
         </ul>
       <% end %>
@@ -22,23 +22,34 @@
         <p class="member-profile-office"><%= "Current: " if @record_period.selected&.ended_on %><%= @current_position&.title || "City Council Member" %></p>
       <% elsif @current_position %>
         <span class="badge badge--info"><%= "Current: " if @record_period.selected&.ended_on %><%= @current_position.title %></span>
+      <% elsif local_assigns[:show_membership_role] && @memberships.any? %>
+        <p class="member-profile-office">
+          <% if @committee_only && @memberships.many? && !@origin_membership %>
+            Serves on <%= pluralize(@memberships.size, "committee") %>
+          <% else %>
+            <%= member_profile_role(nil, @record_committee ? [@origin_membership] : @memberships) %>
+          <% end %>
+        </p>
+        <% if @record_committee && @memberships.many? %>
+          <%= link_to "See work across all committees", member_path(@member) %>
+        <% end %>
       <% end %>
       <% if @candidate_role %><p class="member-profile-office"><%= @candidate_role %></p><% end %>
-      <% if @portrait %>
+      <% if @portrait && local_assigns.fetch(:show_photo_credit, true) %>
         <p class="portrait-credit">Photo · <%= link_to @portrait.publisher, @portrait.source_url %></p>
       <% end %>
     </div>
-    <% if local_assigns[:show_term_dates] && (period = @record_period.selected) && !@election&.terms_ending&.key?(@election_name) %>
+    <% if local_assigns[:show_term_dates] && (period = @record_period.selected || @record_period.selectable.first) %>
       <% term_end = period.ended_on || ResidentContent::CouncilElection.scheduled_term_end(@member.name, period) %>
       <p class="member-term-date">
         <%= term_end ? "#{period.started_on.strftime('%B %Y')}–#{term_end.strftime('%B %Y')} term" : "Term began #{period.started_on.to_fs(:long)}" %>
       </p>
     <% end %>
-    <% if @election_council_slug %>
+    <% if @election_council_slug && local_assigns.fetch(:show_election_status, true) %>
       <%= gated_content do %>
         <p class="member-election-status">
           <% if (official_page = @election.terms_ending[@election_name]) %>
-            Council term ends in spring <%= @election.election_on.year %>.
+            <% unless term_end %>Council term ends in spring <%= @election.election_on.year %>.<% end %>
             <span class="member-profile-contact">
               <%= link_to "Election dates", committee_path(@election_council_slug, anchor: "spring-election") %>
               · <%= link_to "Contact #{@member.name}", official_page %>

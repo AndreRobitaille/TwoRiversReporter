@@ -157,6 +157,7 @@ module Api
 
       def motion_payload(motion)
         { id: motion.id, description: motion.description, outcome: motion.outcome,
+          acting_committee: motion.acting_committee && committee_reference(motion.acting_committee),
           meeting: meeting_reference(motion.meeting), agenda_item_id: motion.agenda_item_id,
           votes: motion.votes.map { |vote| { official_id: vote.member_id, name: vote.member.name, value: vote.value } } }
       end
@@ -181,7 +182,7 @@ module Api
       def committee_detail(committee)
         memberships = ResidentContent::CommitteeDirectory.new.public_memberships(committee)
         topics = Topic.publicly_visible.joins(agenda_item_topics: { agenda_item: :meeting })
-          .where(meetings: { committee_id: committee.id }).select("topics.*, MAX(meetings.starts_at) AS latest_meeting_date")
+          .where(agenda_items: { id: DevelopmentBoards.for_board(AgendaItem.all, committee).select(:id) }).select("topics.*, MAX(meetings.starts_at) AS latest_meeting_date")
           .group("topics.id").includes(:published_topic_briefing)
           .order(Arel.sql("topics.resident_impact_score DESC NULLS LAST, latest_meeting_date DESC, topics.id DESC")).limit(7)
         committee_reference(committee).merge(description: committee.description,

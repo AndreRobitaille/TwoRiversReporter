@@ -2,30 +2,39 @@ module ResidentContent
   class OfficialProfile
     PROCEDURAL_PATTERNS = [
       /adjourn/i,
-      /approve.*minutes/i,
+      /(?:approv(?:e|al)|accept).*minutes/i,
       /(?:approv|accept|adopt).*consent\s+agenda/i,
       /approve.*agenda\s+as/i,
       /close.*public\s+hearing/i,
       /open.*public\s+hearing/i,
       /\b(?:enter|convene|move|go)\b.*closed\s+session/i,
       /\b(?:allow|approve)\s+council\s*members?\b.*\bparticipate\b.*remote\s+location/i,
-      /reconvene/i,
+      /reconvene|go into open session/i,
       /roll\s+call/i,
       /pledge\s+of\s+allegiance/i
     ].freeze
 
-    def initialize(member, council_meeting_ids: nil, during: nil)
+    def initialize(member, council_meeting_ids: nil, during: nil, committee: nil)
       @member = member
       @council_meeting_ids = council_meeting_ids
       @during = during
+      @committee = committee
     end
 
     def votes
       records = @member.votes.joins(motion: :meeting)
-        .includes(motion: [ :meeting, :votes, { agenda_item: [ :parent, { agenda_item_topics: :topic } ] } ])
+        .includes(motion: [ :meeting, :votes, :acting_committee, { agenda_item: [ :parent, { agenda_item_topics: :topic } ] } ])
         .order("meetings.starts_at DESC", id: :desc)
+      records = records.where(motion_id: DevelopmentBoards.for_board(Motion.all, @committee).select(:id)) if @committee
       records = records.where(motions: { meeting_id: @council_meeting_ids }) unless @council_meeting_ids.nil?
       records
+    end
+
+    def proposed_board_motions
+      records = Motion.where(moved_by_id: @member.id).where.not(acting_committee_id: nil)
+      records = DevelopmentBoards.for_board(records, @committee) if @committee
+      records = records.where(meeting_id: @council_meeting_ids) if @council_meeting_ids
+      records.includes(:meeting, :acting_committee, { agenda_item: { agenda_item_topics: :topic } }).select { |motion| substantive_motion?(motion) }
     end
 
     def vote_groups(records = resident_votes)
@@ -58,39 +67,22 @@ module ResidentContent
     end
 
     def attendance
-      records = @member.meeting_attendances
-        .voting_members
-        .includes(meeting: :committee)
-      return nil if records.none?
-
-      # Group by committee for per-committee breakdown with peer comparison
-      by_committee = {}
-      records.group_by { |a| a.meeting.committee }.each do |committee, attendances|
-        next unless committee # skip meetings without committee
-
-        total = attendances.size
-        present = attendances.count { |a| a.status == "present" }
-        pct = (present.to_f / total * 100).round
-
-        # Peer comparison: other members on the same committee
-        peer_rates = MeetingAttendance
-          .voting_members
-          .joins(:meeting)
-          .where(meetings: { committee_id: committee.id })
-          .where.not(member_id: @member.id)
-          .group(:member_id)
-          .having("count(*) >= 3")
-          .pluck(Arel.sql("member_id, count(case when meeting_attendances.status = 'present' then 1 end)::float / count(*)"))
-          .map { |_, rate| (rate * 100).round }
-        avg_rate = peer_rates.any? ? (peer_rates.sum.to_f / peer_rates.size).round : nil
-
-        by_committee[committee] = { total: total, present: present, pct: pct, avg_rate: avg_rate }
+      recorded_attendance&.map do |committee, details|
+        counts = details.fetch(:counts)
+        total = counts.values.sum
+        present = counts.fetch("present")
+        records = DevelopmentBoards.attendance_for(MeetingAttendance.voting_members, committee)
+        code = DevelopmentBoards::NAMES.key(committee.name)
+        present_rate = Arel.sql(<<~SQL.squish, code)
+          ROUND(100.0 * COUNT(*) FILTER (
+            WHERE COALESCE(board_statuses ->> CAST(? AS text), meeting_attendances.status) = 'present'
+          ) / COUNT(*))
+        SQL
+        peers = records.joins(:meeting).where("meetings.starts_at <= ?", Time.current).where.not(member_id: @member.id)
+          .group(:member_id).having("COUNT(*) >= 3").pluck(present_rate)
+        average = (peers.sum / peers.size).round if peers.any?
+        [ committee, { total: total, present: present, pct: (100.0 * present / total).round, avg_rate: average } ]
       end
-
-      return nil if by_committee.empty?
-
-      # Sort: City Council first, then alphabetical
-      by_committee.sort_by { |c, _| [ c.name == "City Council" ? 0 : 1, c.name ] }
     end
 
     # Recorded rows only; these are not complete-term denominators or comparable
@@ -100,15 +92,28 @@ module ResidentContent
         .where("meetings.starts_at <= ?", Time.current).includes(meeting: :committee)
       records = records.where(meetings: { starts_at: @during }) if @during
       records = records.where.not(meetings: { committee_id: excluding_committee_id }) if excluding_committee_id
-      groups = records.reject { |record| record.meeting.cancelled? }.group_by { |record| record.meeting.committee }
-      result = groups.filter_map do |committee, attendances|
-        next unless committee
-        statuses = attendances.group_by { |record| record.meeting.duplicate_identity_key }.values.map do |duplicates|
-          values = duplicates.map(&:status).uniq
+      groups = Hash.new { |hash, committee| hash[committee] = [] }
+      boards = {}
+      records.each do |record|
+        meeting = record.meeting
+        next if meeting.cancelled?
+        if DevelopmentBoards.joint?(meeting.body_name)
+          record.board_statuses.each do |code, status|
+            board = boards[code] ||= Committee.find_by(name: DevelopmentBoards::NAMES.fetch(code))
+            groups[board] << [ meeting, status ] if board
+          end
+        elsif meeting.committee
+          groups[meeting.committee] << [ meeting, record.status ]
+        end
+      end
+      result = groups.map do |committee, attendances|
+        statuses = attendances.group_by { |meeting, _status| meeting.duplicate_identity_key }.values.map do |duplicates|
+          values = duplicates.map(&:last).uniq
           values.one? ? values.sole : "unknown"
         end
         counts = CouncilAttendance::LABELS.keys.to_h { |status| [ status, statuses.count(status) ] }
-        [ committee, counts ]
+        dates = attendances.map { |meeting, _status| meeting.starts_at.to_date }.minmax
+        [ committee, { counts: counts, dates: dates } ]
       end
       result.sort_by! { |committee, _| [ committee.name == "City Council" ? 0 : 1, committee.name ] }
       result.presence

@@ -10,6 +10,7 @@ class MemberStaffRecommendationsJourneysTest < ApplicationSystemTestCase
     extract_recommendations
     page.driver.browser.manage.window.resize_to(390, 844)
     visit member_path(@member, term: @period.period_key)
+    within(".profile-record-nav") { click_link "Compare votes" }
     within("#staff-recommendations") do
       assert_no_text "Alex Manager"
       find("summary").click

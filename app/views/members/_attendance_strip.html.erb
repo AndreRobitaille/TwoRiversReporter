@@ -1,0 +1,5 @@
+<div class="attendance-strip" aria-hidden="true">
+  <% counts.each do |status, count| %>
+    <% if count.positive? %><i data-status="<%= status %>" style="flex-grow: <%= count %>"></i><% end %>
+  <% end %>
+</div>
