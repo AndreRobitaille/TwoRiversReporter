@@ -20,14 +20,12 @@ class MemberCouncilAttendanceTest < ActionDispatch::IntegrationTest
       council_meeting("2024-05-04", attendance: "present", attendee_type: "guest"),
       council_meeting("2024-05-05", attendance: "present", attendee_type: "non_voting_staff")
     ]
-    excluded = [
-      council_meeting("2024-04-15", attendance: "present"),
-      council_meeting("2026-11-09", attendance: "present"),
-      council_meeting("2024-05-10", status: "cancelled"),
-      council_meeting("2024-05-11", title: "City Council Work Session- CANCELED"),
-      council_meeting("2024-05-12", title: "City Council - No quorum"),
-      council_meeting("2024-05-13", title: "City Council Listening Session")
-    ]
+    council_meeting("2024-04-15", attendance: "present")
+    council_meeting("2026-11-09", attendance: "present")
+    council_meeting("2024-05-10", status: "cancelled")
+    council_meeting("2024-05-11", title: "City Council Work Session- CANCELED")
+    council_meeting("2024-05-12", title: "City Council - No quorum")
+    council_meeting("2024-05-13", title: "City Council Listening Session")
     other = Committee.create!(name: "Public Works", slug: "public-works")
     council_meeting("2024-05-14", committee: other, attendance: "present")
 
@@ -35,15 +33,25 @@ class MemberCouncilAttendanceTest < ActionDispatch::IntegrationTest
       get member_path(@member)
       assert_response :success
       assert_counts(present: 1, absent: 1, excused: 1, unknown: 3)
-      assert_select "#council-attendance summary", text: "View 6 Council meetings"
       assert_select "#council-attendance", text: /Available records: Apr 16, 2024 – May 5, 2024/
       assert_select "#council-attendance", text: /%|avg/, count: 0
       assert_equal included.map(&:id).sort, meeting_ids.sort
-      excluded.each { |meeting| assert_select "#council-attendance a[href=?]", meeting_path(meeting), count: 0 }
+      assert_select "#council-attendance a[href^='/meetings/']", count: 0
       assert_select ".member-attendance-committee", text: "Public Works"
       assert_select ".member-attendance-stat", text: "1 present"
       assert_select ".member-attendance-committee", text: "City Council", count: 0
     end
+  end
+
+  test "old attendance URLs open the summary and keep the recorded attendance" do
+    meeting = council_meeting("2024-04-16", attendance: "present")
+    get record_member_path(@member, term: @period.period_key, section: "attendance")
+    assert_redirected_to record_member_path(@member, term: @period.period_key, anchor: "attendance")
+    follow_redirect!
+    assert_select "#attendance .record-attendance-counts [data-status=present]", text: "1 present"
+    assert_select "#attendance .record-sidebar-note", text: "Apr 16, 2024"
+    assert_select "#attendance a[href*='section=attendance']", count: 0
+    assert_equal "present", meeting.meeting_attendances.find_by!(member: @member).status
   end
 
   test "published city inventory shows dated gaps for the matching Council term" do
@@ -153,6 +161,6 @@ class MemberCouncilAttendanceTest < ActionDispatch::IntegrationTest
   end
 
   def meeting_ids
-    css_select("#council-attendance li a").map { |link| link["href"].split("/").last.to_i }
+    ResidentContent::CouncilAttendance.new(@member, period: @period).call.fetch(:rows).map { |row| row.fetch(:meeting).id }
   end
 end

@@ -1,0 +1,42 @@
+<section class="committee-article-section" id="recent-work">
+  <div class="home-section-header">
+    <%= render "shared/atom_marker" %>
+    <h2 class="section-label">Board decisions</h2>
+    <span class="section-line"></span>
+  </div>
+  <% if @board_decisions.any? %>
+    <%= render partial: "board_decision", collection: @board_decisions.first(3) %>
+    <% if @board_decisions.size > 3 %>
+      <details class="committee-description">
+        <summary>Earlier decisions (<%= @board_decisions.size - 3 %>)</summary>
+        <%= render partial: "board_decision", collection: @board_decisions.drop(3) %>
+      </details>
+    <% end %>
+  <% else %>
+    <p>No decisions have been identified for this board in the available records.</p>
+  <% end %>
+  <% if @recent_topics.any? %>
+    <details class="committee-description">
+      <summary>Topics this board discussed</summary>
+      <ul>
+        <% @recent_topics.each do |topic| %>
+          <li><%= link_to topic.canonical_name, topic_path(topic) %></li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+  <% if @board_meetings.any? %>
+    <details class="committee-description">
+      <summary>Meetings and minutes</summary>
+      <p>Both boards use the same minutes when they meet together. Some motions in those minutes do not name the board that acted.</p>
+      <ul>
+        <% @board_meetings.each do |meeting| %>
+          <li>
+            <%= link_to meeting.starts_at.to_date.to_fs(:long), meeting_path(meeting) %>
+            <% if meeting.cancelled? %> · Canceled<% elsif DevelopmentBoards.joint?(meeting.body_name) %> · Joint meeting<% end %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</section>

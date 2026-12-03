@@ -4,7 +4,6 @@ module Ai
       @sources = [ document_text, motion_context ].map { |text| normalize(text) }
       @participant_names = participant_context.to_s.scan(/\b\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+)+\b/).uniq(&:downcase)
       @name_tokens = @participant_names.flat_map(&:split).map(&:downcase).select { |part| part.length >= 4 }.uniq
-      @vote_sources = @sources.map { |text| canonical_vote_text(text) }
     end
 
     def validate(content)
@@ -21,6 +20,10 @@ module Ai
       data.to_json
     rescue JSON::ParserError
       content
+    end
+
+    def supported_mover?(name, quote)
+      supported_name?(name, quote, "mover")
     end
 
     private
@@ -104,6 +107,7 @@ module Ai
     def supported_vote?(vote, quote)
       return false unless vote.is_a?(String) && quote.is_a?(String) && quote.present?
       normalized_quote = canonical_vote_text(quote)
+      @vote_sources ||= @sources.map { |text| canonical_vote_text(text) }
       return false unless @vote_sources.any? { |source| " #{source} ".include?(" #{normalized_quote} ") }
 
       tally = vote.match(/\A(\d+)\s*[-–]\s*(\d+)\z/)

@@ -1,0 +1,21 @@
+<% vote_params = @record_params.slice(:committee) %>
+<% vote_params[:term] = "all" if @record_period.selectable.any? %>
+<section class="record-vote-search" id="voting-record" aria-labelledby="record-vote-heading">
+  <% if @record_lookup %>
+    <%= link_to "Back to full record", record_member_path(@member, **@record_params.slice(:committee)), class: "btn btn--primary record-archive-return" %>
+  <% end %>
+  <h2 class="record-heading" id="record-vote-heading"><%= label_tag :record_vote_query, "Find a vote" %></h2>
+  <%= form_with url: record_member_path(@member, anchor: "voting-record"), method: :get, data: { turbo: false } do |form| %>
+    <%= form.hidden_field :votes, value: "all", id: nil %>
+    <% vote_params.each do |key, value| %>
+      <%= form.hidden_field key, value: value, id: nil %>
+    <% end %>
+    <div class="profile-search-input">
+      <%= form.search_field :q, id: "record_vote_query", value: @vote_filters&.query_params&.fetch(:q, nil), placeholder: "Project or issue name", maxlength: 200, class: "form-input" %>
+      <%= form.submit "Search", name: nil, class: "btn btn--primary" %>
+    </div>
+  <% end %>
+  <% unless @record_lookup %>
+    <p><%= link_to "Browse all recorded votes", record_member_path(@member, **vote_params, votes: "all") %></p>
+  <% end %>
+</section>

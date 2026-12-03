@@ -1,0 +1,17 @@
+<% origin = { committee: @origin_committee&.slug }.compact %>
+<% overview_label = @council_profile || @current_position&.kind == "city_council" ? "Promises" : "Overview" %>
+<% record_options = origin.merge(term: params[:term].presence).compact %>
+<% pages = { overview: [overview_label, member_path(@member, **origin)],
+  record: ["Full record", record_member_path(@member, **record_options)] } %>
+<% if @record_period.selectable.any? && !gated_for_visitor? %>
+  <% pages[:comparisons] = ["Compare votes", record_member_path(@member, **record_options, section: "comparisons")] %>
+<% end %>
+<nav class="profile-record-nav" aria-label="Member pages">
+  <% pages.each do |key, (label, path)| %>
+    <% if key == current %>
+      <span aria-current="page"><%= label %></span>
+    <% else %>
+      <%= link_to label, path %>
+    <% end %>
+  <% end %>
+</nav>

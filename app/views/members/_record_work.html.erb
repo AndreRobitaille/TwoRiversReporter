@@ -1,0 +1,29 @@
+<section class="record-work" aria-labelledby="record-work-heading">
+  <div class="record-work-heading">
+    <h2 id="record-work-heading">Work and decisions</h2>
+    <% if @memberships.any? || @service_periods.any? || @attendance %>
+      <% attendance_label = @memberships.any? ? "Committees" : "Attendance" %>
+      <% attendance_label = @memberships.many? ? pluralize(@memberships.size, "committee") : "Attendance" if @committee_only %>
+      <%= link_to attendance_label, "#attendance", class: "record-attendance-jump" %>
+    <% end %>
+  </div>
+  <% if @record_topics.featured.any? %>
+    <%= render "record_topic_list", groups: @record_topics.featured %>
+    <% if @record_topics.more.any? %>
+      <% more_path = record_member_path(@member, **@record_params.slice(:term, :committee), section: "topics") %>
+      <details class="record-more-topics" data-controller="record-disclosure" data-action="toggle->record-disclosure#load">
+        <summary>More topics <span class="record-topics-hint">Search or browse</span></summary>
+        <%= turbo_frame_tag "record-more-topics", src: more_path, loading: :lazy, target: "_top", data: { record_disclosure_target: "frame" } do %>
+          <p class="record-frame-loading" role="status">Loading topics…</p>
+          <p class="record-frame-fallback"><%= link_to "Read more topics", more_path %></p>
+        <% end %>
+      </details>
+    <% end %>
+  <% else %>
+    <% if @record_committee %>
+      <p>We haven’t found a vote or motion to feature for <%= @member.name %> on the <%= @record_committee.name %> in the available records.</p>
+    <% else %>
+      <p>No work or decisions are available in this person’s record yet.</p>
+    <% end %>
+  <% end %>
+</section>

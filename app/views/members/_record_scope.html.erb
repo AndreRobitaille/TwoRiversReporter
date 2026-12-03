@@ -1,0 +1,24 @@
+<% if @record_period.selectable.any? %>
+  <% options = @record_params.merge(votes: ("all" if @show_all_votes), section: @record_section).compact %>
+  <% all_years_label = "All years and committees" %>
+  <% choices = @record_period.selectable.map { |term| [council_period_label(term), term.period_key] } %>
+  <% choices << [all_years_label, "all"] %>
+  <% alternatives = choices.reject { |_, key| key == @record_period.key } %>
+  <div class="record-scope">
+    <span><%= @record_period.selected ? "Council term · #{council_period_label(@record_period.selected)}" : all_years_label %></span>
+    <% if alternatives.one? %>
+      <% other_label, key = alternatives.sole %>
+      <%= link_to (@record_period.selected ? "Include other years and committees" : "Back to Council term"),
+        record_member_path(@member, **options, term: key) %>
+    <% else %>
+      <details>
+        <summary>Change period</summary>
+        <ul>
+          <% alternatives.each do |other_label, key| %>
+            <li><%= link_to other_label, record_member_path(@member, **options, term: key) %></li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
+  </div>
+<% end %>

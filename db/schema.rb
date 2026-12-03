@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -73,9 +73,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
     t.text "summary"
     t.text "title"
     t.datetime "updated_at", null: false
+    t.bigint "acting_committee_id"
     t.index [ "kind" ], name: "index_agenda_items_on_kind"
     t.index [ "meeting_id" ], name: "index_agenda_items_on_meeting_id"
     t.index [ "parent_id" ], name: "index_agenda_items_on_parent_id"
+    t.index [ "acting_committee_id" ], name: "index_agenda_items_on_acting_committee_id"
   end
 
   create_table "api_access_tokens", force: :cascade do |t|
@@ -863,6 +865,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
     t.bigint "member_id", null: false
     t.string "status", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "board_statuses", default: {}, null: false
     t.index [ "meeting_id", "member_id" ], name: "index_meeting_attendances_on_meeting_id_and_member_id", unique: true
     t.index [ "meeting_id" ], name: "index_meeting_attendances_on_meeting_id"
     t.index [ "member_id" ], name: "index_meeting_attendances_on_member_id"
@@ -1088,9 +1091,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
     t.string "outcome"
     t.datetime "updated_at", null: false
     t.bigint "decision_observation_id"
+    t.bigint "acting_committee_id"
+    t.bigint "moved_by_id"
     t.index [ "agenda_item_id" ], name: "index_motions_on_agenda_item_id"
     t.index [ "decision_observation_id" ], name: "index_motions_on_decision_observation_id", unique: true
     t.index [ "meeting_id" ], name: "index_motions_on_meeting_id"
+    t.index [ "acting_committee_id" ], name: "index_motions_on_acting_committee_id"
+    t.index [ "moved_by_id" ], name: "index_motions_on_moved_by_id"
   end
 
   create_table "passkey_credentials", force: :cascade do |t|
@@ -1508,6 +1515,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
   add_foreign_key "agenda_item_documents", "meeting_documents"
   add_foreign_key "agenda_item_topics", "agenda_items"
   add_foreign_key "agenda_item_topics", "topics"
+  add_foreign_key "agenda_items", "committees", column: "acting_committee_id", on_delete: :nullify
   add_foreign_key "agenda_items", "agenda_items", column: "parent_id"
   add_foreign_key "agenda_items", "meetings"
   add_foreign_key "api_access_tokens", "users"
@@ -1609,6 +1617,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
   add_foreign_key "minutes_publications", "minutes_extractions", column: "votes_extraction_id"
   add_foreign_key "minutes_requests", "council_ai_reservations"
   add_foreign_key "minutes_requests", "minutes_extractions"
+  add_foreign_key "motions", "members", column: "moved_by_id", on_delete: :nullify
+  add_foreign_key "motions", "committees", column: "acting_committee_id", on_delete: :nullify
   add_foreign_key "motions", "agenda_items"
   add_foreign_key "motions", "council_decision_observations", column: "decision_observation_id"
   add_foreign_key "motions", "meetings"

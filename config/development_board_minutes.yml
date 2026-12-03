@@ -1,0 +1,96 @@
+# Reviewed actions whose board is identified elsewhere in the same minutes.
+# A replacement source must be checked again before these entries apply.
+
+# 2024-08-13
+MEET-Minutes-b58dc3b9d8b5482e8f2378a10e7e1ad9.pdf:
+  sha256: d6eabaae2c4591c0ac4ed5a9bc8070429b3fe035ee7c9ba48413154f67b204b0
+  motions:
+    # The loan application is labeled BIDC Business before the closed session.
+    - starts_with: "Motion to approve the Pop-Start Restaurant Group, LLC loan with the terms and conditions"
+      board: BIDC
+      mover: Tracey Koach
+
+# 2024-09-24
+MEET-Minutes-96adecf531244bf7b174687d549b6198.pdf:
+  sha256: 61fe2c6b4468aa8d9da41be2cf2a9c27bf743c7e93634dc9bcf80a7a77f6dc2a
+  motions:
+    # The listing agreement takes effect when the CDA takes ownership of the lots.
+    - starts_with: "Authorize a listing contract for Phase 3 lots with Amy Townsend/Berkshire Hathaway, from the"
+      board: CDA
+      mover: Keith Lyons
+
+# 2025-02-25
+MEET-Minutes-599b982ae71c4157933f75f34a64ad5b.pdf:
+  sha256: 63210c8651037f78f0c8d14e7642a0c72a159fd4cee3b27d9fd16d969c960dd9
+  motions:
+    # The CDA had already adjourned when the BIDC acted on its loan subordination agreement.
+    - starts_with: "Motion to authorize the City Manager to sign the Subordination Agreement as requested by"
+      board: BIDC
+      mover: Tracey Koach
+
+# 2025-03-25
+MEET-Minutes-38b5a4ea4b1f448fad126a0a79c1c034.pdf:
+  sha256: c64a484e920edacdb70a8f87e890dbf9dc21089345cfd35dd888c02b2e17535a
+  motions:
+    # The second motion is expressly for CDA, adopting the conditions in the earlier BIDC motion.
+    - starts_with: "Motion to approve the site and architectural plans with the same conditions stated in"
+      board: CDA
+      mover: Tracey Koach
+
+# 2025-05-27
+MEET-Minutes-1836a61a6b7f405393e1a20ce6b181bb.pdf:
+  sha256: f0fdbf57ecbbc5a7babb57745d8b964a23f0213198331180917f91cd2c918d40
+  motions:
+    # The motion sets the commission split in the CDA’s Weichert listing agreement.
+    - starts_with: "Motion to concur with the 2 percent buyer’s broker commission proposed by Weichert"
+      board: CDA
+      mover: Tracey Koach
+
+# 2025-06-24
+MEET-Minutes-654bfe1850704c82847d5822ea9c7c56.pdf:
+  sha256: 3fa9c453000a4ab30cb39b8ee8ff73cea03633f6e4d4f50998d672f1901788ef
+  motions:
+    # The motion communicates the CDA’s decision to the lot owner.
+    - starts_with: "Motion to communicate to lot owner Mark Liska that the CDA is not willing"
+      board: CDA
+      mover: Darla LeClair
+
+# 2025-07-22
+MEET-Minutes-7bd3544771794ece96cb20e4e931ba6c.pdf:
+  sha256: 34b11b3d217af2993513ac485f2f173d52f68876737d6d9ee8e2d57d5336fa8d
+  motions:
+    # Koach explicitly moved for the BIDC to grant the waiver.
+    - starts_with: "Koach moved, supported by Bittner, for the BIDC to grant the requested waiver from"
+      board: BIDC
+      mover: Tracey Koach
+    # Koach made a second motion for the CDA to approve the waiver.
+    - starts_with: "Koach moved, supported by Bittner, for the CDA to also approve the requested waiver"
+      board: CDA
+      mover: Tracey Koach
+
+# 2025-09-18
+MEET-Minutes-b0baaead3ac348fda3f6e704758458a9.pdf:
+  sha256: 9737400118b87959b974ce980a099678715d9e8ec254e7a6d3b6fb412c4515e6
+  motions:
+    # The minutes identify the counteroffer as the CDA’s response.
+    - starts_with: "Motion to counteroffer for $100,000 for sale of 3201 Sandy Ridge Drive"
+      board: CDA
+      mover: Greg Coenen
+
+# 2026-04-28
+MEET-Minutes-fcffe80e1f14490aa95767b2943d98b6.pdf:
+  sha256: 19e1ff4a6952edc2031fa12cd88cb2c2f8fee90a72ffe303c2d689c705e8168d
+  motions:
+    # The Sandy Bay pricing motion follows the CDA’s discussion of its new terms.
+    - starts_with: "Motion to adopt the new pricing strategy for Sandy Bay Highlands lot sales incentives"
+      board: CDA
+      mover: Elizabeth Bittner
+
+# 2026-08-11
+MEET-Minutes-573aa7d4aba946e0ad576f6522ba1305.pdf:
+  sha256: 76288c044f5b1cba2165dbb8e66d0040e9a3d6ae5a69f1b1d97b51ca48b31d42
+  motions:
+    # The closed-session list assigns the residential lot offer to CDA. The open-session Sandy Bay motion gives the counteroffer and Koach’s abstention.
+    - starts_with: "Motion to counter the lot offer at $90,000 with mandatory closing by September 15,"
+      board: CDA
+      mover: Keith Lyons

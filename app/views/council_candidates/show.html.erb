@@ -14,7 +14,7 @@
     </div>
     <% if @portrait %><%= image_tag candidate_portrait_path(@portrait, v: @portrait.image_key), alt: "", class: "candidate-photo" %><% end %>
   </header>
-  <% if @has_public_record %><p><%= link_to "View public service record", record_member_path(@member) %></p><% end %>
+  <%= render "members/profile_record_nav", current: :overview if @has_public_record %>
   <% if @candidate_campaigns.none? { |campaign| campaign.year == @date.year } && !@campaign_platforms&.key?(@date) %>
     <p>We haven’t recorded campaign answers for <%= @name %> in <%= @date.year %> yet.</p>
   <% end %>

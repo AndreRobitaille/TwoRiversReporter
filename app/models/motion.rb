@@ -1,5 +1,7 @@
 class Motion < ApplicationRecord
   belongs_to :meeting
+  belongs_to :acting_committee, class_name: "Committee", optional: true
+  belongs_to :moved_by, class_name: "Member", optional: true
   belongs_to :agenda_item, optional: true
   belongs_to :decision_observation, class_name: "CouncilDecisionObservation", optional: true
   has_one :identity_assignment, through: :decision_observation
@@ -9,6 +11,10 @@ class Motion < ApplicationRecord
   validate :decision_observation_matches_meeting
 
   after_create :update_topic_activity
+
+  def body_name
+    acting_committee&.name || meeting.body_name
+  end
 
   private
 

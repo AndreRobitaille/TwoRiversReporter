@@ -1,0 +1,73 @@
+<% attendance = (@attendance || []).to_h %>
+<% council = @record_council %>
+<% memberships = @memberships.reject { |membership| membership.committee == council } %>
+<% work_by_committee = @committee_only && memberships.many? && !gated_for_visitor? %>
+<% past_committees = attendance.except(*memberships.map(&:committee)) %>
+
+<% if council || @service_periods.any? || memberships.any? || past_committees.any? || @formal_cases.present? || @civic_connections.present? || @candidate_campaigns.present? %>
+  <aside class="record-sidebar" id="attendance" aria-labelledby="record-attendance-heading">
+    <div class="council-work record-service-panel">
+      <h2 class="profile-section-band" id="record-attendance-heading"><%= work_by_committee ? "Choose a committee to see #{@member.name.split.last}’s work" : "Committees and attendance" %></h2>
+
+      <%= render "service_periods", periods: @service_periods, sidebar: true %>
+
+      <% if council %>
+        <section class="record-council-attendance">
+          <h3>Council attendance</h3>
+          <% rows = @council_attendance.fetch(:rows) %>
+          <% if rows.any? %>
+            <% dates = [rows.last, rows.first].map { |row| row.fetch(:meeting).starts_at.to_date } %>
+            <%= render "record_attendance_chart", counts: @council_attendance.fetch(:counts), dates: dates %>
+          <% else %>
+            <p class="record-sidebar-note">No Council attendance records for this term yet.</p>
+          <% end %>
+        </section>
+      <% end %>
+    </div>
+
+    <% if memberships.any? %>
+      <section id="current-committees">
+        <% unless work_by_committee %><h3><%= council ? "Other current committees" : "Current committees" %></h3><% end %>
+        <ul class="record-committee-list">
+          <% memberships.each do |membership| %>
+            <% committee = membership.committee %>
+            <% role = membership_badges(membership).find { |badge| badge[:variant] == "primary" } %>
+            <li>
+              <% if work_by_committee %>
+                <h3 class="record-board-name">
+                  <% if committee == @record_committee %>
+                    <span aria-current="true"><%= committee.name %></span>
+                    <span class="record-board-current">Viewing</span>
+                  <% else %>
+                    <%= link_to committee.name, member_path(@member, committee: committee.slug) %>
+                  <% end %>
+                </h3>
+              <% else %>
+                <h4><%= link_to committee.name, committee_path(committee.slug) %></h4>
+              <% end %>
+              <% if role %><p class="record-sidebar-note"><%= role.fetch(:label) %></p><% end %>
+              <% if attendance.key?(committee) %><%= render "record_attendance_chart", **attendance.fetch(committee) %><% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <% if past_committees.any? %>
+      <details class="record-past-attendance" <%= "open" if memberships.empty? && !council %>>
+        <summary>Attendance on past committees</summary>
+        <ul class="record-committee-list">
+          <% past_committees.each do |committee, records| %>
+            <li>
+              <h4><%= link_to committee.name, committee_path(committee.slug) %></h4>
+              <%= render "record_attendance_chart", **records %>
+            </li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
+
+    <%= render "formal_cases" %>
+    <%= render "election_context" if @committee_only %>
+  </aside>
+<% end %>

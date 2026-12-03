@@ -118,8 +118,8 @@ class SearchMetadataTest < ActionDispatch::IntegrationTest
     assert_profile_title "Jordan Metadata — Plan Commission Vice President in Two Rivers, WI"
     assert_snippet "Jordan Metadata — Plan Commission Vice President — committee memberships, meeting attendance, and voting record in Two Rivers, WI"
     assert_select "h1", text: member.name
-    assert_select ".member-committee-name", text: "Plan Commission"
-    assert_select ".member-committee .badge", text: "Vice President"
+    assert_select "#current-committees li:first-child h4", text: "Plan Commission"
+    assert_select "#current-committees li:first-child .record-sidebar-note", text: "Vice President"
 
     membership.update!(ended_on: Date.current)
     get member_path(member)

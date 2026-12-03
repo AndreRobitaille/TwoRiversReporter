@@ -20,18 +20,133 @@ class MemberProfileLayoutTest < ActionDispatch::IntegrationTest
       assert_select "#campaign-record .member-term-date", text: "2024 Council campaign"
       assert_select "#campaign-record a.member-term-source"
       assert_select ".member-election-status", count: 0
-      assert_select ".council-work a[href=?]", record_member_path(@jordan)
-      get record_member_path(@jordan)
-      assert_select ".member-profile-primary #voting-record"
+      assert_select ".council-work #voting-record"
+      assert_select ".council-work a[href=?]", record_member_path(@jordan), count: 0
+      assert_select ".profile-record-nav [aria-current=page]", text: "Promises"
+      comparisons = record_member_path(@jordan, section: "comparisons")
+      assert_select ".profile-record-nav a[href=?]", comparisons, text: "Compare votes"
+      get css_select(".profile-record-nav a[href='#{record_member_path(@jordan)}']").sole["href"]
+      assert_select ".member-full-record #record-work-heading", text: "Work and decisions"
+      assert_select ".member-full-record #voting-record h2", text: "Find a vote"
+      assert_select ".profile-record-nav [aria-current=page]", text: "Full record"
+      assert_select ".profile-record-nav a[href=?]", comparisons, text: "Compare votes"
+      assert_select "#council-service-heading", text: "Council service"
+      assert_select ".member-service-period a, #formal-cases", count: 0
       decision_path = member_path(@jordan, decision: @other.motion_id, anchor: "profile-decision")
-      assert_select "a[href=?]", decision_path, text: @other.motion.description
+      detail_url = css_select(".record-topic-details turbo-frame").sole["src"]
+      get detail_url
+      assert_select ".record-topic-entries a[href=?]", decision_path, text: @other.motion.agenda_item.title
+      get record_member_path(@jordan)
+      get css_select(".profile-record-nav a[href='#{member_path(@jordan)}']").sole["href"]
+      assert_select "article.election-profile h1", text: @jordan.name
+      get comparisons
+      assert_select ".profile-record-nav [aria-current=page]", text: "Compare votes"
+      assert_select ".profile-record-nav a[href=?]", record_member_path(@jordan), text: "Full record"
       get decision_path
       assert_select "#profile-decision", text: /Keep the public pier accessible/
+      assert_select "#profile-decision a[href=?]", record_member_path(@jordan), text: "Back to full record"
       SiteSetting.create!(access_mode: "gated", singleton_guard: 0)
       get member_path(@jordan)
       assert_select ".gate-card"
       assert_select ".member-term-source, .council-work", count: 0
+      get comparisons
+      assert_select ".profile-record-nav", text: /Compare votes/, count: 0
     end
+  end
+
+  test "the committee roster lands on work and decisions and keeps a multi-board member's work in context" do
+    member = Member.create!(name: "Riley Resident")
+    committee = Committee.create!(name: "Plan Commission", slug: "plan-commission")
+    committee.committee_memberships.create!(member: member, role: "member", source: "official_roster")
+    meeting = committee.meetings.create!(body_name: "Plan Commission", starts_at: 1.week.ago,
+      detail_page_url: "https://example.test/plan-commission")
+    item = meeting.agenda_items.create!(title: "Rezoning the former factory site")
+    wording = "Motion made to recommend approval of the rezoning to the City Council."
+    meeting.motions.create!(agenda_item: item, description: wording, outcome: "passed").votes.create!(member: member, value: "yes")
+
+    get committee_path(committee.slug)
+    get css_select(".committee-roster a").sole["href"]
+    assert_response :success
+    assert_select "#record-work-heading", text: "Work and decisions"
+    assert_select ".member-profile-office", text: "Plan Commission Member"
+    assert_select ".profile-record-nav", count: 0
+    assert_select "a", text: "See work across all committees", count: 0
+    assert_select ".record-scope", count: 0
+    assert_select ".record-work [data-record-example=vote] p", text: wording
+    assert_select ".record-sidebar #current-committees a[href=?]", committee_path(committee.slug), text: "Plan Commission"
+    assert_select ".record-sidebar #council-service-heading", count: 0
+
+    board = Committee.create!(name: "Environmental Advisory Board")
+    board.committee_memberships.create!(member: member, role: "chair", source: "official_roster")
+    board_meeting = board.meetings.create!(body_name: board.name, starts_at: 2.weeks.ago,
+      detail_page_url: "https://example.test/environment")
+    board_meeting.motions.create!(description: "Plant trees along the river", outcome: "passed").votes.create!(member: member, value: "yes")
+    scoped = member_path(member, committee: committee.slug)
+    get scoped
+    assert_select ".member-profile-office", text: "Plan Commission Member"
+    assert_select ".record-work", text: /Plant trees/, count: 0
+    get css_select(".record-topic-details turbo-frame").sole["src"]
+    assert_select ".record-topic-entries", text: /recommend approval/
+    get scoped
+    get css_select(".record-vote-search a").sole["href"]
+    assert_select ".member-recorded-motion", text: wording
+    assert_select ".member-recorded-motion", text: /Plant trees/, count: 0
+    get css_select(".record-archive-return").sole["href"]
+    assert_select "#record-work-heading"
+    assert_select ".profile-record-nav", count: 0
+    get css_select("a").find { |link| link.text == "See work across all committees" }["href"]
+    assert_select ".member-profile-office", text: "Serves on 2 committees"
+    assert_select ".record-work", text: /Plant trees/
+    assert_select ".record-work", text: /recommend approval/
+    assert_select ".record-sidebar h2", text: "Choose a committee to see Resident’s work"
+    assert_select "#current-committees li", count: 2 do |rows|
+      rows.each { |row| assert_equal 1, row.css("a").size }
+    end
+    get css_select("#current-committees a").find { |link| link.text == board.name }["href"]
+    assert_select "title", text: /Riley Resident.*Environmental Advisory Board Chair/
+    assert_select ".member-profile-office", text: "Environmental Advisory Board Chair"
+    assert_select "#current-committees [aria-current=true]", text: /Environmental Advisory Board/
+    assert_select ".member-committee-nav a[href=?]", committee_path(board.slug), text: "#{board.name} roster"
+    assert_select ".record-work", text: /Plant trees/
+    assert_select ".record-work", text: /recommend approval/, count: 0
+    SiteSetting.instance.update!(access_mode: "gated")
+    get scoped
+    assert_select ".gate-card"
+    assert_select ".profile-record-nav", count: 0
+    assert_not_includes response.body, wording
+  end
+
+  test "the full record keeps related decisions together and expands older work by topic" do
+    @water.update!(resident_impact_score: 5)
+    activity_vote(date: Date.new(2024, 5, 1), description: "Authorize the water line design")
+    activity_vote(date: Date.new(2024, 6, 3), description: "Award the water line contract")
+    recent_topics = [ "Street trees", "Rink repairs", "Library lighting" ].map.with_index do |name, index|
+      topic = Topic.create!(name: name, status: "approved", resident_impact_score: 3)
+      vote = activity_vote(date: Date.new(2025, 6, 10 + index), description: "Approve #{name.downcase}")
+      vote.motion.agenda_item.topics = [ topic ]
+      topic
+    end
+
+    get record_member_path(@jordan)
+    assert_response :success
+    assert_select ".record-work [data-record-topic]", count: 3
+    assert_select ".record-work [data-record-topic] h3", text: "Water Line Renewal", count: 1
+    assert_select ".record-work .record-topic-list > li:first-child[data-record-topic=?]", "topic-#{@water.id}"
+    assert_select ".record-topic-entries", count: 0
+    topic_path = css_select("[data-record-topic='topic-#{@water.id}'] turbo-frame").sole["src"]
+    more_path = css_select("turbo-frame#record-more-topics").sole["src"]
+
+    get topic_path, headers: { "Turbo-Frame" => "record-details-topic-#{@water.id}" }
+    assert_select "turbo-frame#record-details-topic-#{@water.id} [data-record-example=vote]", count: 2
+    assert_select ".record-topic-entries time[datetime=?]", "2024-05-01"
+    assert_select ".record-topic-entries time[datetime=?]", "2024-06-03"
+    get more_path, headers: { "Turbo-Frame" => "record-more-topics" }
+    assert_select "#record-more-topics [data-record-topic=?]", "topic-#{recent_topics.first.id}"
+
+    SiteSetting.instance.update!(access_mode: "gated")
+    get topic_path, headers: { "Turbo-Frame" => "record-details-topic-#{@water.id}" }
+    assert_select "turbo-frame#record-details-topic-#{@water.id} .gate-card"
+    assert_not_includes response.body, "Award the water line contract"
   end
 
   test "main record precedes complementary campaign context and other votes remain in closed server-rendered disclosure" do

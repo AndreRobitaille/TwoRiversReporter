@@ -6,6 +6,10 @@ Voters come with three questions. Who’s running? What are they running on? Sho
 
 Every member on the current City Council roster uses the same profile layout year-round. Show the member’s office, available campaign reporting, and Council work with vote search, attendance, committees and a link to the full record. A saved term assessment adds follow-through findings. When an assessment is pending, show available campaign statements from that term and link to the evidence.
 
+Committee-only members land directly on **Work and decisions**. A roster link opens that person’s decisions on the selected board. For someone serving on multiple boards, **See work across all committees** opens their combined record. In the sidebar, each board name opens the member’s work on that board. The selected board is marked **Viewing**. Attendance stays with each board. The header links to the selected board’s roster, and each roster has an **All committees** link above its title.
+
+Keep **Promises**, **Full record**, and **Compare votes** together below the member’s identity. Use the white report surface and full-width colored group headings from **Campaign promises** for **Work and decisions**. Give attendance the pale blue Council work panel and current committees the amber sidebar panel. It leads with examples of what the member did and the documented decision. Put more work and its sources behind each topic. Show Council service dates, attendance totals, and current committee memberships beside the work on desktop, with a committee shortcut on phones. Give the vote archive a visible **Back to full record** button above search. Show the complaints and findings section when there are supported cases to report.
+
 When the saved sources confirm a member missed every recorded forum and did not answer any available questionnaire for that race, lead with “We found no promises to score in these sources,” alongside a 0% campaign promise score. Name the documented gaps and link to the sources. A missing source or an unconfirmed absence does not establish that a candidate skipped it. Without a saved assessment, use the existing vote ranking and the member’s current-term record to show up to three meaningful decisions, each with a date, the member’s vote, the result and a link to the record. This uses the same template for every member and requires neither an AI request nor a profile edit.
 
 Count all tracked campaign positions in the promise score. If a proposed
@@ -163,10 +167,11 @@ service status in place. [May 11, 2026 adopted minutes](https://trschools-k12-wi
 ## Candidate photos
 
 The election guide places a framed portrait beside the candidate’s name on the
-left, up to 48 pixels tall on phones and desktop. The member profile
-uses the same photo at up to 144 and 176 pixels respectively and links the
-publication credit beneath the name to the article. A challenger without a matched person record also has a
-photo credit below the guide row. Both layouts show the entire image at its original
+left, up to 48 pixels tall on phones and desktop. The Promises and Full record
+headers use the member’s portrait and show the documented Council term when
+available. The application stores the portrait’s article and publisher. A
+challenger without a matched person record has a photo credit below the guide row.
+Both layouts show the entire image at its original
 aspect ratio. The ordinary Council roster stays text-only.
 
 In **Admin → Elections**, save the HTR or Seehafer questionnaire with its

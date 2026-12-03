@@ -1,5 +1,6 @@
 class AgendaItem < ApplicationRecord
   belongs_to :meeting
+  belongs_to :acting_committee, class_name: "Committee", optional: true
   belongs_to :parent, class_name: "AgendaItem", optional: true
   has_many :children, class_name: "AgendaItem", foreign_key: :parent_id, dependent: :nullify
   has_many :agenda_item_documents, dependent: :destroy

@@ -17,7 +17,7 @@ class CouncilFormalRecordsTest < ActionDispatch::IntegrationTest
     assert_not_includes stage.context.to_json, "PRIVATE COMPLAINANT CANARY"
     assert_not_includes @calls.to_json, "Hidden Street"
     [ @member, @peer ].each do |member|
-      get member_path(member)
+      get record_member_path(member)
       assert_select "#formal-cases:not([open])", count: 1
       assert_select "[data-formal-case]", count: 1
       assert_select "[data-formal-event=filed]", count: 1
@@ -78,7 +78,9 @@ class CouncilFormalRecordsTest < ActionDispatch::IntegrationTest
     end
     get member_path(@member)
     assert_select "[data-formal-case]", count: 0
-    assert_select "#formal-cases", text: /Coverage is incomplete/
+    assert_select "#formal-cases", count: 0
+    get record_member_path(@member)
+    assert_select "#formal-cases", count: 0
     assert_not_includes response.body, @formal_source.title
     assert_empty @calls
     @formal_source.update!(record_kind: "complaint", permitted_text: "A conduct policy describes how a future complaint may be filed against council members. No actual case is described.")
@@ -118,7 +120,7 @@ class CouncilFormalRecordsTest < ActionDispatch::IntegrationTest
     assert_empty stage.data.fetch("events")
     get member_path(@member)
     assert_select "[data-formal-case]", count: 0
-    assert_select "#formal-cases", text: /Coverage is incomplete/
+    assert_select "#formal-cases", count: 0
   end
 
   test "verified service attribution preserves a post-term disposition without inventing service" do

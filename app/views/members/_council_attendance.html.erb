@@ -34,18 +34,6 @@
         </div>
       <% end %>
     </dl>
-    <details class="member-attendance-meetings">
-      <summary>View <%= rows.size %> Council meetings</summary>
-      <ul>
-        <% rows.each do |row| %>
-          <% meeting = row.fetch(:meeting) %>
-          <li>
-            <%= link_to "#{meeting.starts_at.strftime('%b %-d, %Y')} · #{row.fetch(:type)}", meeting_path(meeting) %>
-            <span><%= ResidentContent::CouncilAttendance::LABELS.fetch(row.fetch(:status)) %></span>
-          </li>
-        <% end %>
-      </ul>
-    </details>
   <% else %>
     <p class="section-empty">No Council meeting records for this service period yet.</p>
   <% end %>

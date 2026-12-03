@@ -8,6 +8,8 @@ class MeetingDocument < ApplicationRecord
 
   after_save :update_search_vector, if: :saved_change_to_extracted_text?
 
+  after_commit :refresh_joint_board_records, if: :joint_minutes_changed?
+
   # Inspect the final transaction state: download and text publication replace
   # several related rows, and intermediate snapshots are not published sources.
   before_commit :withdraw_changed_source_analysis
@@ -26,6 +28,18 @@ class MeetingDocument < ApplicationRecord
   end
 
   private
+
+  def joint_minutes_changed?
+    types = [ document_type, document_type_before_last_save ]
+    types.intersect?(%w[minutes_pdf minutes_html]) &&
+      (destroyed? || previous_changes.keys.intersect?(%w[id extracted_text document_type meeting_id source_url sha256 latest_text_version_id]))
+  end
+
+  def refresh_joint_board_records
+    meetings = DevelopmentBoards.joint_meetings.where(id: [ meeting_id, meeting_id_before_last_save ]).to_a
+    meetings.each { |record| DevelopmentBoards::Reconcile.call(record) }
+    DevelopmentBoards.reconcile_rosters if meetings.any?
+  end
 
   def withdraw_changed_source_analysis
     Meetings::SummaryPublication.with_lock(meeting_id, meeting_id_before_last_save) do

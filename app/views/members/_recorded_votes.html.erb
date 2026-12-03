@@ -5,17 +5,12 @@
       <div class="member-vote-row" id="recorded-vote-<%= vote.id %>">
         <div class="member-vote-motion">
           <span class="member-vote-date"><%= motion.meeting.starts_at&.strftime("%b %-d, %Y") %></span>
-          <span class="member-vote-body"><%= motion.meeting.body_name %></span>
+          <span class="member-vote-body"><%= motion.body_name %></span>
           <% if motion.agenda_item&.title.present? %>
-            <p class="member-recorded-agenda"><%= motion.agenda_item.title %></p>
-          <% end %>
-          <% if local_assigns[:lookup] %>
-            <div class="recorded-ballot">
-              <span><%= @member.name.split.last %>’s vote <strong class="vote-value"><%= vote.value&.titleize || "Unknown" %></strong></span>
-              <span><%= @record_period.selected ? "Council" : "Decision" %> <strong><%= motion.outcome.presence&.titleize || "Unknown" %></strong> · <%= vote_split(motion) %> yes/no</span>
-            </div>
+            <p class="member-recorded-agenda"><%= local_assigns[:lookup] ? record_decision_title(motion) : motion.agenda_item.title %></p>
           <% end %>
           <p class="member-recorded-motion"><%= motion.description.presence || "Motion description unavailable." %></p>
+          <%= render "recorded_ballot", vote: vote if local_assigns[:lookup] %>
           <% if (minutes = ResidentContent::VoteMinutes.for(motion)) %>
             <%= profile_source_link minutes.fetch(:label), minutes.fetch(:source_url), agenda_title: (motion.agenda_item&.title if local_assigns[:lookup]), class: "member-recorded-source" %> ·
           <% end %>
@@ -24,7 +19,8 @@
         <% unless local_assigns[:lookup] %>
           <div class="member-vote-result">
             <span class="vote-value <%= vote_color_class(vote.value) %>"><%= vote.value&.titleize || "Unknown" %></span>
-            <span class="member-vote-split">Recorded yes/no: <%= vote_split(motion) %> · <%= motion.outcome.presence&.titleize || "Unknown" %></span>
+            <% split = vote_split(motion) %>
+            <span class="member-vote-split"><% unless split == "0-0" %>Recorded yes/no: <%= split %> · <% end %><%= motion.outcome.presence&.titleize || "Unknown" %></span>
           </div>
         <% end %>
       </div>
@@ -33,6 +29,8 @@
 <% elsif @pagy.count.zero? %>
   <% if @vote_filters.active? %>
     <p class="member-recorded-empty section-empty">No votes match these filters.</p>
+  <% elsif @record_committee %>
+    <p class="member-recorded-empty section-empty">No votes are recorded for <%= @member.name %> on the <%= @record_committee.name %>.</p>
   <% else %>
     <p class="member-recorded-empty section-empty"><%= @record_period.selected ? "No recorded Council votes for this service period yet." : "No votes have been recorded for this member yet." %></p>
   <% end %>

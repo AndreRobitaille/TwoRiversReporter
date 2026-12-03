@@ -71,7 +71,7 @@ class CouncilStaffRecommendationsTest < ActionDispatch::IntegrationTest
     assert_equal 1, stage.requests.count
     Ai::OpenAiService.stub(:new, ->(*) { flunk "Saved recommendation reads cannot call AI" }) do
       [ [ @member, 1 ], [ @peer, 0 ] ].each do |member, supported|
-        get member_path(member)
+        get record_member_path(member, section: "comparisons")
         assert_select "#staff-recommendations:not([open])", count: 1
         assert_select "#staff-recommendations", text: /Alex Manager/
         get recommendation_path(member)
@@ -175,7 +175,7 @@ class CouncilStaffRecommendationsTest < ActionDispatch::IntegrationTest
     assert_select "[data-recommendation-result=supported]", count: 1
     revised = @recommendation.merge("author" => "Morgan Successor", "quote" => @recommendation["quote"].sub("Alex Manager", "Morgan Successor"))
     @document.update!(extracted_text: revised["quote"])
-    get member_path(@member)
+    get record_member_path(@member, section: "comparisons")
     assert_select "#staff-recommendations", count: 0
     get path
     assert_response :not_found
@@ -212,7 +212,7 @@ class CouncilStaffRecommendationsTest < ActionDispatch::IntegrationTest
     assert_select "[data-recommendation-result]", count: 0
     assert_not_includes response.body, @recommendation["quote"]
     assert_includes response.headers["Cache-Control"], "no-store"
-    get member_path(@member)
+    get record_member_path(@member, section: "comparisons")
     assert_select "#staff-recommendations", count: 0
     get recommendation_path(format: :json)
     assert_response :not_acceptable

@@ -16,3 +16,7 @@
   kind: former_spouse
   sources: {}
   context: They shared a household as of November 2026.
+# Editor-confirmed relationship. Committee service is sourced from the minutes.
+- people: [Tracey Koach, Pamela Stephens]
+  kind: spouse
+  sources: {}

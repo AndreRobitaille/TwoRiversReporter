@@ -21,6 +21,7 @@ module Committees
 
     def call
       ActiveRecord::Base.transaction(requires_new: true) do
+        committee.lock!("FOR NO KEY UPDATE")
         reconcile_recent_attendees
         end_departed_memberships if recent_meetings.size >= 2
 
@@ -34,22 +35,17 @@ module Committees
 
     attr_reader :committee, :counts, :dry_run
 
+    def eligible_attendance
+      @eligible_attendance ||= DevelopmentBoards.attendance_for(MeetingAttendance.where(attendee_type: MEMBERSHIP_ATTENDEE_TYPES), committee)
+    end
+
     def recent_meetings
-      @recent_meetings ||= committee.meetings
-        .where(
-          id: MeetingAttendance
-            .where(attendee_type: MEMBERSHIP_ATTENDEE_TYPES)
-            .select(:meeting_id)
-        )
-        .order(starts_at: :desc)
-        .limit(2)
-        .to_a
+      @recent_meetings ||= Meeting.where(id: eligible_attendance.select(:meeting_id)).order(starts_at: :desc, id: :desc).limit(2).to_a
     end
 
     def recent_attendance_by_member
-      @recent_attendance_by_member ||= MeetingAttendance
-        .joins(:meeting)
-        .where(meeting_id: recent_meetings.map(&:id), attendee_type: MEMBERSHIP_ATTENDEE_TYPES)
+      @recent_attendance_by_member ||= eligible_attendance.joins(:meeting)
+        .where(meeting_id: recent_meetings.map(&:id))
         .includes(:meeting)
         .order("meetings.starts_at DESC", "meeting_attendances.id DESC")
         .each_with_object({}) { |attendance, by_member| by_member[attendance.member_id] ||= attendance }
@@ -95,13 +91,7 @@ module Committees
       CommitteeMembership.current.where(committee: committee, source: "ai_extracted").find_each do |membership|
         next if current_member_ids.include?(membership.member_id)
 
-        last_attendance = MeetingAttendance
-          .joins(:meeting)
-          .where(
-            member_id: membership.member_id,
-            attendee_type: MEMBERSHIP_ATTENDEE_TYPES,
-            meetings: { committee_id: committee.id }
-          )
+        last_attendance = eligible_attendance.joins(:meeting).where(member_id: membership.member_id)
           .order("meetings.starts_at DESC")
           .first
 

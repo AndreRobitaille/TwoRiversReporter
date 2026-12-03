@@ -9,6 +9,9 @@ class MemberPeerVotesTest < ActionDispatch::IntegrationTest
   test "inspectable fractions use common eligible yes no decisions and separate divided votes" do
     Ai::OpenAiService.stub(:new, ->(*) { flunk "Comparisons must not generate AI" }) do
       get member_path(@member)
+      assert_select "#peer-comparisons", count: 0
+      compare_url = record_member_path(@member, section: "comparisons")
+      get css_select(".profile-record-nav a[href='#{compare_url}']").sole["href"]
       assert_select "#peer-comparisons", text: /2 of 3.*0 of 1/m
       get compare_member_path(@member, peer_id: @peer.id, term: @period.period_key)
       assert_response :success
@@ -27,7 +30,10 @@ class MemberPeerVotesTest < ActionDispatch::IntegrationTest
       get compare_member_path(@member, peer_id: @peer.id, term: @period.period_key, subset: "divided")
       assert_select ".member-comparison-result", text: "Same vote on 0 of 1 decisions."
       assert_equal [ @split.id ], compared_ids
-      assert_select "a[href=?]", member_path(@member, term: @period.period_key, anchor: "peer-comparisons")
+      path = record_member_path(@member, term: @period.period_key, section: "comparisons", anchor: "peer-comparisons")
+      assert_select "a[href=?]", path
+      get path
+      assert_select "#peer-comparisons", text: /2 of 3.*0 of 1/m
     end
   end
 
@@ -117,6 +123,8 @@ class MemberPeerVotesTest < ActionDispatch::IntegrationTest
       "REMOTE_ADDR" => "66.249.66.1" }
     path = compare_member_path(@member, peer_id: @peer.id, term: @period.period_key)
     get member_path(@member), headers: headers
+    comparison_page = record_member_path(@member, section: "comparisons")
+    get css_select(".profile-record-nav a[href='#{comparison_page}']").sole["href"], headers: headers
     assert_select "#peer-comparisons a[href=?]", path
     get path, headers: headers
     assert_select ".member-comparison-result", text: "Same vote on 2 of 3 decisions."

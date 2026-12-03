@@ -35,11 +35,7 @@
               <% end %>
               <p class="work-dates">Same meetings with attendance on record.</p>
             <% else %>
-              <div class="attendance-strip" aria-hidden="true">
-                <% counts.each do |status, count| %>
-                  <% if count.positive? %><i data-status="<%= status %>" style="flex-grow: <%= count %>"></i><% end %>
-                <% end %>
-              </div>
+              <%= render "attendance_strip", counts: counts %>
             <% end %>
             <p><%= recorded_attendance_summary(counts) %></p>
             <p class="work-dates"><%= rows.last.fetch(:meeting).starts_at.to_date.to_fs(:long) %> – <%= rows.first.fetch(:meeting).starts_at.to_date.to_fs(:long) %></p>
@@ -48,7 +44,6 @@
           <% end %>
         </section>
       <% end %>
-      <%= link_to "Full council record", record_member_path(@member), class: "full-record-link" %>
     </div>
   </details>
 </aside>

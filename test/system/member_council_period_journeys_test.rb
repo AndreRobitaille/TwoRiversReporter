@@ -34,4 +34,36 @@ class MemberCouncilPeriodJourneysTest < ApplicationSystemTestCase
     assert_selector ".member-vote-motion", text: "Current road project 25"
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
   end
+
+  test "phone reader returns from the vote archive to work and attendance summaries" do
+    setup_council_periods
+    page.driver.browser.manage.window.resize_to(390, 844)
+    visit member_path(@member)
+    within(".profile-record-nav") { click_link "Full record" }
+    assert_selector ".member-full-record #voting-record"
+    assert_selector "#record-work-heading", text: "Work and decisions"
+    assert_equal "rgb(255, 255, 255)", page.evaluate_script("getComputedStyle(document.querySelector('.record-main')).backgroundColor")
+    assert_equal "rgb(255, 255, 255)", page.evaluate_script("getComputedStyle(document.querySelector('.record-topic-list h3')).color")
+    assert_not_equal "rgba(0, 0, 0, 0)", page.evaluate_script("getComputedStyle(document.querySelector('.record-topic-list h3')).backgroundColor")
+    assert_not_equal "rgba(0, 0, 0, 0)", page.evaluate_script("getComputedStyle(document.querySelector('.record-service-panel')).backgroundColor")
+    assert_selector "#attendance", text: "1 present"
+    assert_no_text "Check attendance on a date"
+    assert_no_field "Council term"
+    fill_in "Find a vote", with: "Current road project 25"
+    click_button "Search", exact: true
+    assert_selector "#attendance", text: "1 present"
+    assert_no_selector ".member-vote-filter-options"
+    assert_selector ".member-recorded-motion", text: "Current road project 25", count: 1
+    click_link "Meeting and sources", exact: true
+    assert_selector "h1", text: /City Council/i
+    page.go_back
+    assert_field "Find a vote", with: "Current road project 25"
+    within("#voting-record") { click_link "Back to full record" }
+    assert_current_path record_member_path(@member)
+    assert_selector "#record-work-heading", text: "Work and decisions"
+    assert_selector "#attendance", text: "1 present"
+    within(".profile-record-nav") { click_link "Promises" }
+    assert_current_path member_path(@member)
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+  end
 end

@@ -98,7 +98,15 @@ class CommitteesController < ApplicationController
       Set.new
     end
 
+    if DevelopmentBoards::NAMES.value?(@committee.name) && !gated_for_visitor?
+      @board_meetings = DevelopmentBoards.meetings_for(@committee).recent
+      @board_decisions = DevelopmentBoards.for_board(Motion.all, @committee).joins(:meeting).includes(meeting: :meeting_documents)
+        .where("meetings.starts_at <= ?", Time.current).order("meetings.starts_at DESC", id: :asc)
+        .select { |motion| ResidentContent::OfficialProfile.substantive_description?(motion.description) }
+    end
     @recent_topics = load_recent_topics
+    return if @board_meetings
+
     @headlines = TopicBriefing.published.where(topic_id: @recent_topics.map(&:id))
                               .pluck(:topic_id, :headline)
                               .to_h
@@ -109,7 +117,7 @@ class CommitteesController < ApplicationController
   def load_recent_topics
     Topic.approved
       .joins(agenda_item_topics: { agenda_item: :meeting })
-      .where(meetings: { committee_id: @committee.id })
+      .where(agenda_items: { id: DevelopmentBoards.for_board(AgendaItem.all, @committee).select(:id) })
       .select("topics.*, MAX(meetings.starts_at) AS latest_meeting_date")
       .group("topics.id")
       .order("topics.resident_impact_score DESC NULLS LAST, latest_meeting_date DESC")

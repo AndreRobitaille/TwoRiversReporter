@@ -28,19 +28,15 @@ class MemberServicePeriodsTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select ".member-service-period", count: 1, text: /Term began April 16, 2024/
         assert_select ".member-service-period", text: /May 6|Present|2027/, count: 0
-        assert_select ".member-service-period a", text: "Start record, p. 5", count: 1 do |links|
-          uri = URI.parse(links.sole["href"])
-          assert_equal "page=5", uri.fragment
-          uri.fragment = nil
-          get uri.to_s
-          assert_response :redirect
-          follow_redirect!
-          assert_response :success
-          assert_equal "application/pdf", response.media_type
-          assert_equal Rails.root.join("test/fixtures/files/council_service_sample.pdf").binread, response.body
-        end
+        assert_select ".member-service-period a", count: 0
+        get record_member_path(member)
+        assert_select ".record-sidebar #council-service-heading", text: "Council service"
+        assert_select ".record-sidebar .member-service-period", text: "Term began April 16, 2024"
+        assert_select ".record-sidebar .member-service-period a", count: 0
+        assert_equal 5, member.council_service_periods.sole.start_page
       end
       assert_equal [ @source.id ], CouncilServicePeriod.distinct.pluck(:start_source_version_id)
+      assert_equal Rails.root.join("test/fixtures/files/council_service_sample.pdf").binread, @source.file.download
     end
   end
 
@@ -61,7 +57,7 @@ class MemberServicePeriodsTest < ActionDispatch::IntegrationTest
     assert_equal 2, rows.size
     assert_match "Term began April 17, 2024", rows.first.text
     assert_match "April 20, 2021 – August 1, 2023", rows.last.text.squish
-    assert_select ".member-service-period a", text: "End record, p. 2", count: 1
+    assert_select ".member-service-period a", count: 0
 
     SiteSetting.create!(access_mode: "gated", singleton_guard: 0)
     get member_path(member)

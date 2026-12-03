@@ -7,7 +7,7 @@
     <% if connection.context.present? %><p><%= connection.context %></p><% end %>
     <% if connection.sources.present? || connection.roles.any?(&:source_url) %>
       <details class="member-term-sources story-notes">
-        <summary>Sources for this connection</summary>
+        <summary><%= connection.sources.present? ? "Sources for this connection" : "Sources for public service" %></summary>
         <ul>
           <% connection.sources.each do |label, url| %>
             <li><%= link_to label, url %></li>

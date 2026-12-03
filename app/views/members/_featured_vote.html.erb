@@ -1,0 +1,20 @@
+<% motion = vote.motion %>
+<div class="member-vote-row<%= " member-vote-row--compact" if compact %>">
+  <div class="member-vote-motion">
+    <span class="member-vote-date"><%= motion.meeting.starts_at&.strftime("%b %-d, %Y") %></span>
+    <% if compact || full_record %><span class="member-vote-body"><%= motion.meeting.body_name %></span><% end %>
+    <%= link_to (full_record ? record_decision_title(motion) : motion.description.presence || vote_context(vote)), (@council_profile ? member_vote_profile_path(vote) : meeting_path(motion.meeting)) %>
+    <% if full_record %>
+      <%= render "recorded_ballot", vote: vote %>
+      <% if (minutes = ResidentContent::VoteMinutes.for(motion)) %>
+        <%= profile_source_link minutes.fetch(:label), minutes.fetch(:source_url), agenda_title: motion.agenda_item&.title, class: "member-recorded-source" %>
+      <% end %>
+    <% end %>
+  </div>
+  <% unless full_record %>
+    <div class="member-vote-result">
+      <span class="vote-value <%= vote_color_class(vote.value) %>"><%= vote.value&.titleize || "Unknown" %></span>
+      <span class="member-vote-split"><%= vote_split(motion) %> · <%= motion.outcome&.titleize || "Unknown" %></span>
+    </div>
+  <% end %>
+</div>

@@ -9,6 +9,8 @@ class MemberPeerVotesJourneysTest < ApplicationSystemTestCase
     26.times { |n| comparison_motion("Additional policy decision #{n}") }
     page.driver.browser.manage.window.resize_to(390, 844)
     visit member_path(@member)
+    within(".profile-record-nav") { click_link "Compare votes" }
+    assert_selector ".profile-record-nav [aria-current=page]", text: "Compare votes"
     assert_no_selector "#peer-comparisons table"
     within "#peer-comparisons" do
       find("summary").click
@@ -33,6 +35,8 @@ class MemberPeerVotesJourneysTest < ApplicationSystemTestCase
     assert_text "Jordan Attendance: Recused"
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     click_link "Back to #{@member.name}'s record"
-    assert_selector "select[name=term] option[selected][value='2024-election']", visible: :all
+    assert_selector ".record-scope", text: /Council term.*Apr 16, 2024/
+    assert_equal "2024-election", URI.decode_www_form(URI.parse(page.current_url).query).to_h.fetch("term")
+    assert_selector "#peer-comparisons"
   end
 end

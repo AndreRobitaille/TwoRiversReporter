@@ -1,0 +1,76 @@
+<% full_record = local_assigns[:full_record] %>
+<section class="member-article-section">
+  <% if !full_record || gated_for_visitor? %>
+    <div class="home-section-header">
+      <%= render "shared/atom_marker" %>
+      <h2 class="section-label" id="voting-record">Voting Record</h2>
+      <span class="section-line"></span>
+    </div>
+  <% end %>
+
+  <% if gated_for_visitor? %>
+    <%= render "shared/gate" %>
+  <% else %>
+    <%= gated_content do %>
+      <% if full_record %>
+        <%= render "record_vote_search" %>
+        <div class="profile-section-band record-vote-results-heading">
+          <h3><%= @vote_filters.active? ? pluralize(@pagy.count, "matching vote") : (@show_all_votes ? "All recorded votes" : "Featured votes") %></h3>
+          <% if @vote_filters.active? %>
+            <%= link_to "Clear search and filters", voting_record_path(**@record_params.slice(:term, :committee), votes: ("all" if @show_all_votes), anchor: "voting-record") %>
+          <% end %>
+        </div>
+        <% if @record_period.selected %>
+          <p class="record-vote-scope">Council votes · <%= council_period_label(@record_period.selected) %></p>
+        <% end %>
+      <% else %>
+        <nav class="member-vote-views" aria-label="Voting record views">
+          <%= link_to "Featured votes", voting_record_path(**@record_params, anchor: "voting-record"), class: "btn btn--secondary", aria: { current: ("page" unless @show_all_votes) } %>
+          <%= link_to "All recorded votes", voting_record_path(**@record_params, votes: "all", anchor: "voting-record"), class: "btn btn--secondary", aria: { current: ("page" if @show_all_votes) } %>
+        </nav>
+        <%= render "vote_filters" %>
+      <% end %>
+
+      <% if @show_all_votes %>
+        <%= render "recorded_votes", lookup: full_record %>
+      <% else %>
+        <% if @topic_groups.any? %>
+          <% @topic_groups.each do |group| %>
+            <div class="member-topic-group">
+              <%= content_tag(full_record ? :h4 : :h3, class: "member-topic-name") do %>
+                <%= link_to group[:topic].canonical_name, topic_path(group[:topic]) %>
+              <% end %>
+              <div class="member-topic-votes">
+                <% group[:votes].each do |vote| %>
+                  <%= render "featured_vote", vote: vote, compact: false, full_record: full_record %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+
+        <% if @other_votes.any? %>
+          <details class="member-other-votes" <%= "open" if full_record && (@topic_groups.empty? || @vote_filters.active?) %>>
+            <summary>Other Votes (<%= @other_votes.size %>)</summary>
+            <p class="member-other-votes-desc">Additional decisions outside the topics above, including procedural votes that were not unanimously approved.</p>
+            <div class="member-other-votes-list">
+              <% @other_votes.each do |vote| %>
+                <%= render "featured_vote", vote: vote, compact: true, full_record: full_record %>
+              <% end %>
+            </div>
+          </details>
+        <% end %>
+
+        <% if @topic_groups.empty? && @other_votes.empty? %>
+          <% if @pagy.count.zero? %>
+            <p class="section-empty"><%= @vote_filters.active? ? "No featured votes match these filters. Other decisions may appear in all recorded votes." : "No featured votes found for this official. Other decisions may appear in all recorded votes." %></p>
+          <% else %>
+            <p class="section-empty">No featured votes on this page.</p>
+            <%= link_to "Return to the newest votes", voting_record_path(**@record_params, anchor: "voting-record") %>
+          <% end %>
+        <% end %>
+        <%= render "vote_pagination" %>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

@@ -34,7 +34,7 @@ class CouncilLiveSourcesTest < ActionDispatch::IntegrationTest
     assert_equal month.id, @stage.council_ai_budget_run.live_budget_month_id
     assert_equal @estimate.fetch(:cost_microusd), month.reserved_microusd
     [ @member, @peer ].each do |member|
-      get member_path(member)
+      get record_member_path(member, section: "comparisons")
       assert_select "#staff-recommendations", count: 1
     end
     Ai::OpenAiService.stub(:new, ->(*) { flunk "Unchanged source and page reuse must be free" }) do
@@ -86,7 +86,7 @@ class CouncilLiveSourcesTest < ActionDispatch::IntegrationTest
     assert_equal 0, replacement.attempts
     assert_equal 1, @calls.size
     assert_empty replacement.requests
-    get member_path(@member)
+    get record_member_path(@member, section: "comparisons")
     assert_select "#staff-recommendations", count: 0
     travel_to Time.zone.local(2026, 11, 9, 20)
     assert_no_difference("Vote.count") { with_source_transport { ExtractCouncilIssueUpdatesJob.perform_now } }
@@ -159,7 +159,7 @@ class CouncilLiveSourcesTest < ActionDispatch::IntegrationTest
     assert_equal "completed", replacement.reload.status
     assert_equal 2, @calls.size
     assert_equal 2, month.reservations.count
-    get member_path(@member)
+    get record_member_path(@member, section: "comparisons")
     assert_select "#staff-recommendations", count: 1
   end
 
@@ -185,7 +185,7 @@ class CouncilLiveSourcesTest < ActionDispatch::IntegrationTest
     with_source_transport { perform_enqueued_jobs(only: ExtractCouncilIssueUpdatesJob) }
     assert_equal "completed", @stage.reload.status
     assert_equal 1, @calls.size
-    get member_path(@member)
+    get record_member_path(@member, section: "comparisons")
     assert_select "#staff-recommendations", count: 1
   end
 

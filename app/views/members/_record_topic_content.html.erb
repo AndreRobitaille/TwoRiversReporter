@@ -1,0 +1,39 @@
+<% if @record_section == "topics" %>
+  <%= tag.h2("More topics") unless local_assigns[:inline] %>
+  <% frame = ("record-more-topics" if local_assigns[:inline]) %>
+  <% topic_params = @record_params.slice(:term, :committee).merge(section: "topics") %>
+  <%= form_with url: record_member_path(@member), method: :get, data: { turbo_frame: frame }, class: "record-topic-search" do |form| %>
+    <% topic_params.each do |key, value| %>
+      <%= form.hidden_field key, value: value, id: nil %>
+    <% end %>
+    <%= form.label :q, "Find a topic", class: "form-label" %>
+    <div class="profile-search-input">
+      <%= form.search_field :q, value: @record_topic_query, placeholder: "Topic or issue", maxlength: 200, class: "form-input" %>
+      <%= form.submit "Search topics", name: nil, class: "btn btn--secondary" %>
+    </div>
+  <% end %>
+  <% if @additional_record_topics.any? %>
+    <%= render "record_topic_list", groups: @additional_record_topics %>
+  <% else %>
+    <p><%= @record_topic_query.present? ? "No topics match your search." : "There are no more topics in this record." %></p>
+  <% end %>
+  <% if @pagy.last > 1 %>
+    <% topic_params[:q] = @record_topic_query if @record_topic_query.present? %>
+    <nav class="record-topic-pages" aria-label="More topic pages">
+      <% if @pagy.page > 1 %>
+        <%= link_to "Previous topics", record_member_path(@member, **topic_params, page: @pagy.page - 1), data: { turbo_frame: frame } %>
+      <% end %>
+      <% if @pagy.next %>
+        <%= link_to "Next topics", record_member_path(@member, **topic_params, page: @pagy.next), data: { turbo_frame: frame } %>
+      <% end %>
+    </nav>
+  <% end %>
+<% else %>
+  <% title = record_topic_title(@record_topic) %>
+  <%= tag.h2(title) unless local_assigns[:inline] %>
+  <ul class="record-topic-entries">
+    <% @record_topic.entries.each do |entry| %>
+      <li><%= render "record_activity", entry: entry, topic_title: title, show_sources: true %></li>
+    <% end %>
+  </ul>
+<% end %>

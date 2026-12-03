@@ -100,7 +100,7 @@ Verify which records are present on the installation separately from the image.
 ### Local ties first release
 
 Confirm the relationship table, visibility field, and committee end source
-column after deployment. From the verified running image, import the four
+column after deployment. From the verified running image, import the
 reviewed ties with `bin/rails civic_relationships:import`. A repeated import
 preserves an editor's changes and hidden ties.
 
@@ -116,3 +116,7 @@ the live profile routes. Check current or former wording, the reciprocal link,
 and the initially closed source disclosure. Verify the admin editor's access
 gate and the annual job registration without publishing a test relationship
 or triggering the annual job.
+
+### Joint development board records
+
+After the joint-board migration, run `bin/rails committees:reconcile_development_boards` once in the application environment. It reads saved minutes and agendas, attributes existing motions, reconciles inferred absences and refreshes both rosters. Running it again preserves recorded ballot identities. New joint minutes and agenda imports use the same attribution automatically.

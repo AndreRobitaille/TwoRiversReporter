@@ -22,6 +22,8 @@ class Committee < ApplicationRecord
     cleaned = body_name.strip
                         .sub(%r{\s*[-/(]?\s*(CANCELED|CANCELLED|NO QUORUM|RESCHEDULED).*$}i, "")
                         .strip
+    return find_by(name: DevelopmentBoards::NAMES.fetch("BIDC")) if DevelopmentBoards.joint?(cleaned)
+
     find_by(name: cleaned) || CommitteeAlias.find_by(name: cleaned)&.committee
   end
 

@@ -402,7 +402,234 @@ rendered HTTP responses and did not exercise browser or production behavior.
   [committee controller](../../app/controllers/committees_controller.rb),
   [CanonicalRosters](../../app/services/canonical_rosters/synchronizer.rb).
 
+- **Joint development boards (RES-09/10, December 3, 2026).** The CDA and BIDC pages list their own decisions and link to the same joint meeting. From either roster, Tracey Koach’s profile shows her work on the selected board and links to her other committees. Her August 11 Sandy Bay abstention appears once in her all-board voting record. The [board and profile journey](../../test/integration/joint_development_boards_test.rb) checks corrected minutes, board-only membership, shared meeting links, independent proposals, and gated access. The [minutes publication test](../../test/jobs/minutes/fact_publication_test.rb) exercises separate votes with identical motion wording.
+
 ## RES-10 — Inspect an official's attendance and voting record (P1)
+
+- **Open a committee-only member from a roster (December 3, 2026).** The
+  member URL opens Work and decisions directly. The originating board
+  scopes the role, vote examples, topic details and archive. The sidebar
+  retains all current memberships. A multi-board member has a link to the
+  combined record. Each board name in the sidebar opens that person’s work on
+  the board. The header links to its roster. Every committee page links to the
+  directory above its title, including direct visits and gated pages.
+  On the December 3 development build, Chromium followed Koach’s CDA link,
+  the roster link, and the directory link without browser history. An isolated
+  template that sent the board name to the roster failed the
+  [member journey](../../test/integration/member_profile_layout_test.rb).
+  The Council profile retains
+  its election navigation.
+
+  On `201c5638` plus working changes, a 390-pixel Chromium visit from the
+  Plan Commission roster showed Klein’s vote on the Hamilton site on the
+  first screen. The same visit for Koach opened her commission work, then
+  her three-board record and Environmental Advisory Board coverage. A visit
+  from the development committee showed its own decision. Both spouse links
+  connected Koach and Stephens. Importing reviewed ties twice in development
+  left one relationship. An isolated test that removed the committee vote
+  scope failed on an unrelated board’s motion; restoring the scope passed.
+
+- **Return from vote search and read attendance totals (RES-10/11, December 3,
+  2026).** The work overview uses the white report surface, bordered groups
+  and heading bands from Campaign promises. Each topic has a blue, plum or
+  green heading above its example and sources. The attendance sidebar uses
+  the Council work panel's dark teal header and pale blue background.
+  Current committees use the warm sidebar treatment from the election page.
+  The vote archive uses one white surface with ruled vote rows.
+  An archive search or pagination
+  link anchors to the search section with **Back to full record** above it.
+  The button returns to work and decisions. Member pages show attendance
+  totals and dates. Old `section=attendance` links redirect to the summary
+  for the requested term. The meeting-level records still supply those totals.
+
+  On `201c5638` plus working changes, local Chromium verified the visible
+  archive return at 320 pixels and followed the retired attendance URL to
+  the current term totals. The targeted PostgreSQL integration run passed
+  74 tests with 1,108 assertions. The Council period, recorded votes and vote
+  filters Chromium suites passed five journeys with 105 assertions. Frank
+  and Dana both used the archive button to return to Work and decisions at
+  390 pixels. Bypassing the retired route's redirect in an isolated test
+  process failed the redirect assertion. The unmodified route passed.
+
+  For the visual revision on the same checkout, desktop Chromium compared
+  Bittner's Campaign promises section with his Full record. Phone Chromium
+  checked the committee shortcut and panel colors on Stechmesser's record
+  and the layout for Inman on the Plan Commission. The scoped integration
+  tests passed 56 tests with 771 assertions and the Council period browser
+  suite passed two journeys with 37 assertions. Removing the white report
+  surface in a test-only template failed the computed background assertion.
+  The restored journey passed.
+
+- **Scan the full record and switch member pages (RES-10/11, December 3,
+  2026).** Each topic row gives a dated action or vote and its documented
+  result. Readers can open the supporting evidence from that row. The
+  sidebar shows verified Council service dates, current committee roles
+  and attendance in labeled bars.
+  Attendance date ranges identify the available records. On phones,
+  Committees jumps directly to the sidebar. Council service dates are
+  plain text, and the formal case disclosure appears for supported cases.
+  The issue history route remains available by direct URL. **Compare
+  votes** sits beside **Promises** and **Full record** for readers with
+  access and a documented Council service period. On Promises, the **Full
+  record** button above the content opens the full record. The Council work
+  sidebar has vote search, attendance and committee links.
+  The committee-only landing
+  described above supersedes the original two-page navigation for those members.
+
+  On `201c5638` plus working changes, Frank and Dana started from
+  Stechmesser's Promises page in 390-pixel Chromium. Both found the Full
+  record and described the motion to draft the sign policy. They could
+  confirm the motion passed and had no later evidence of policy adoption.
+  Dana also used the committee shortcut and named both current committees.
+  A separate Chromium check opened Compare votes from Stechmesser's record
+  and verified that Inman's 390-pixel record showed his Plan Commission
+  membership without Council controls. Bittner's record showed three
+  topics at the same width. At 320 pixels, Stechmesser's surname and
+  the three navigation buttons each fit on a line without horizontal
+  scrolling.
+
+  The targeted PostgreSQL integration run exercised the three member pages,
+  the directly accessible issue history, term dates, comparisons and formal
+  cases and passed 84 tests with 1,216 assertions. After the final sidebar
+  heading change, the profile layout and service period integration files
+  passed 12 tests with 181 assertions. The Chromium service period, peer
+  votes, staff recommendations, formal records, and Council period suites
+  passed six journeys with 102 assertions. A template override used only in a
+  separate test process rendered the formal cases disclosure for an empty
+  result. The disclosure absence assertion failed, and the unmodified
+  template passed on rerun.
+
+- **Topic summaries on the full record (RES-10/11, December 3, 2026).**
+  The opening view groups related work and decisions under three topics
+  when the record supports that many. Existing resident-impact scores
+  rank topics across the selected term, with the date of the latest
+  recorded activity breaking ties. A sourced initiative leads when
+  available. Expanding a topic loads its dated votes, motions and
+  sources on the same page. More topics loads eight topics at a time
+  and searches names and recorded activity. It also has a direct
+  navigation path for readers without JavaScript.
+
+  On `201c5638` plus working changes, anonymous Chromium at 390 pixels
+  opened Scott Stechmesser’s topic list, searched for “refund,” and
+  expanded the June 4, 2025 Public Works motion and its minutes without
+  leaving the record. Dana found the passed motion and left the payment
+  question open. Frank described Scott’s sign-policy motion and
+  Rick Inman’s recommendation vote and confirmed Rick’s current
+  committee. The initial page requested the topic evidence after the
+  disclosure opened. A larger term took longer to rank. Median local
+  time to first byte was about 0.30 seconds for Stechmesser and 1.33
+  seconds for Bittner, whose preceding preview took about 0.47 seconds.
+
+  The targeted Rails run passed 77 tests and 832 assertions. The period
+  browser suite passed two journeys with 33 assertions. The
+  [topic-layer integration test](../../test/integration/member_profile_layout_test.rb)
+  kept two earlier votes together, loaded both dates in the topic frame
+  and withheld the evidence on a later gated request. Splitting each
+  vote into its own group failed the duplicate-topic assertion.
+  Restoring grouping passed.
+
+- **Work and decisions on the first screen (RES-10/11, December 3, 2026).**
+  The full record answers what the person did in office. It opens with up to
+  three dated examples, including up to two sourced motions or requests when
+  available. A motion gets a result only when a recorded decision from the
+  same meeting and agenda item matches its wording. A vote shows the issue,
+  the member’s ballot and the meeting body’s decision. Meeting minutes and
+  linked topics provide the source and wider issue history.
+
+  Search and Browse all recorded votes follow the examples. Both open the
+  archive across years and committees, and a shared vote URL honors its
+  supplied term and filters. The compact committees and attendance panel
+  keeps the same service context while searching. It links committee names,
+  gives attendance counts and dates, and offers meeting-by-date detail. The
+  detailed Council records have their own links. The anonymous gated view
+  serves public attendance and withholds attributed work and voting results.
+
+  On `201c5638` plus working changes with the synced December 3 PostgreSQL
+  database, Scott Stechmesser’s initial response carried about 21 KB, down
+  from 58 KB. In three local requests per version, the median time to first
+  byte went from 0.21 to 0.28 seconds. The bounded action read matched the beginning of the complete
+  action list for Stechmesser, Bittner and Inman. The June 4, 2025 Public
+  Works minutes and exact matching motion records confirm passage of both
+  featured motions. The snow entry describes what the committee authorized.
+  The available source leaves individual refunds open.
+
+  Fresh simulated Frank and Dana each started with the rendered 390-pixel
+  member page and the question “What else did they do other than what they
+  promised?” Both chose Full record first and could describe the sign and
+  snow-clearing proposals. Their questions about the result led to the
+  matched motion outcomes and the direct topic links. Chromium also verified
+  the final motion results, matching desktop columns at 1280 pixels, the
+  distinction between a Plan Commission recommendation and Council action
+  on Inman’s 320-pixel record, and a sparse committee record.
+
+  The targeted Rails integration run passed 96 tests with 1,311 assertions.
+  The Chromium journey run passed five tests with 82 assertions, covering
+  record search, attendance by date, and the comparison drill-downs. In the
+  [saved-motion regression](../../test/integration/council_saved_motion_actions_test.rb),
+  accepting any wording attached another motion’s result and failed the
+  later-request assertion. Restoring exact matching passed.
+
+- **Simpler record controls (RES-10/11, December 3, 2026).** The record links
+  to Promises for Council profiles and to Overview for other people. Vote
+  search and the desktop attendance panel start on the same line below the
+  shared header. A phone reader can open attendance beside the search
+  heading. The search identifies the selected Council vote period and
+  gives a direct link to include other years and committees when there is
+  only one documented term. With multiple terms, the reader can expand
+  Change period. The period links retain the current record section and
+  vote filters. Featured and all recorded votes use one link to switch
+  between them.
+
+  On `201c5638` plus working changes, Chromium checked Dahlke’s board
+  entry at 390 and 1280 pixels and switched from Council votes to all
+  years and committees with the board context intact. Frank and Dana
+  tried the phone layout. Their feedback led to the explicit vote scope
+  and the link to include other committees. The focused profile integration
+  run passed 8 tests, and both
+  [period journeys](../../test/system/member_council_period_journeys_test.rb)
+  passed. A test-only override that dropped the attendance section when
+  changing terms failed the older-period meeting assertion. The restored
+  run passed.
+
+- **Full member records (RES-10/11, December 3, 2026).** Profile and Full
+  record links sit beside the person’s identity. The record opens with vote
+  search and access to the attendance summary. A vote row identifies the
+  meeting body, actual motion, individual ballot, decision and minutes when
+  available. The Council term selector applies to votes, attendance and the
+  linked detail views. Council controls require a documented service period.
+  Other people see their recorded role, available committee records and a
+  clear empty state where coverage is missing. The longer meeting list,
+  attributed work and voting comparisons load on request. Public attendance
+  remains available in gated mode while voting and generated reporting keep
+  their existing access boundary.
+
+  On `201c5638` plus working changes, Rails 8.1.4.1 and local PostgreSQL 18
+  used the December 3 production snapshot. Instrumented full-record requests
+  took 5.42 to 0.75 seconds for Bittner and 1.90 to 0.25 seconds for
+  Stechmesser. Bittner’s response fell from 106,722 to 61,759 bytes and
+  from 1,382 to 46 SQL events, including cached queries. Inman’s record
+  took 0.09 to 0.10 seconds and added about 3.9 KB. The separately loaded
+  work section retained all 39 Bittner actions and their citations with 334
+  SQL events, down from 1,285. The Stechmesser and Inman action results
+  also matched before and after.
+
+  The scoped `bin/rails test` integration run executed 94 tests with 1,278
+  assertions. The Chromium journey run executed 11 tests with 181 assertions.
+  Both finished without failures or skips. The
+  [phone journey](../../test/system/member_council_period_journeys_test.rb)
+  used the profile link, submitted a vote search, visited the meeting,
+  returned to the result, changed terms from the attendance list and
+  returned to the profile. The
+  [action integration check](../../test/integration/council_recorded_actions_test.rb)
+  proved the saved action remained available on request and withheld from
+  anonymous gated readers. Reintroducing eager action loading in a test-only
+  controller override failed its initial-request SQL assertion. The
+  unmodified code passed on rerun. Simulated resident reviewers Frank and
+  Dana completed both directions for Bittner and Inman on 390-pixel Chromium
+  and distinguished missing attendance from absence and the Plan Commission
+  recommendation from a Council decision. Additional local checks exercised
+  the 320- and 1280-pixel layouts and a committee record with no votes or
+  attendance.
 
 - **Local ties (RES-09/10/11, November 28, 2026).** The official's profile
   links to the related person's profile and gives the person's public role

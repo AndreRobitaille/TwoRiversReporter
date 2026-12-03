@@ -87,7 +87,7 @@ class Member < ApplicationRecord
 
       meeting_attendances.each do |attendance|
         if (duplicate = MeetingAttendance.find_by(member_id: target.id, meeting_id: attendance.meeting_id))
-          fields = %w[status attendee_type capacity]
+          fields = %w[status attendee_type capacity board_statuses]
           unless duplicate.attributes.slice(*fields) == attendance.attributes.slice(*fields)
             raise ArgumentError, "Conflicting attendance for meeting #{attendance.meeting_id}; resolve the records before merging."
           end
@@ -96,6 +96,8 @@ class Member < ApplicationRecord
           attendance.update!(member_id: target.id)
         end
       end
+
+      Motion.where(moved_by_id: id).update_all(moved_by_id: target.id)
 
       # Move committee memberships (skip duplicates by committee+ended_on)
       committee_memberships.each do |membership|

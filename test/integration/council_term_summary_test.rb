@@ -95,7 +95,8 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
       destination = member_path(@bittner, decision: @vote.motion_id, anchor: "profile-decision")
       assert_select ".meeting-vote-list a[href=?]", destination
       get record_member_path(@bittner)
-      assert_select ".member-vote-motion a[href=?]", destination
+      get css_select(".record-topic-details turbo-frame").sole["src"]
+      assert_select ".record-topic-entries a[href=?]", destination
       get destination
       assert_select "#profile-decision", text: /recorded vote: Yes.*Passed/m
       assert_select "#profile-decision a[href=?]", "#{@document.source_url}#page=2", text: /item 26-167/
@@ -450,7 +451,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
         assert_select "a[href=?]", @source.source_url
       end
     end
-    assert_select ".council-work a[href=?]", record_member_path(@bittner)
+    assert_select ".profile-record-nav a[href=?]", record_member_path(@bittner), text: "Full record"
     assert_equal 1, CouncilTermSummary.sole.promise_assessments.size
     SiteSetting.instance.update!(access_mode: "gated")
     get member_path(@bittner)
@@ -478,10 +479,13 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
     assert_select "#campaign-statement a[href=?]", @source.source_url
     get campaign
     assert_select "#campaign-record", text: /growth committee/
-    assert_no_queries_match(/FROM "(?:council_issue_reviews|council_formal_reviews|meeting_attendances)"/) { get record }
-    assert_select "#voting-record", text: /vote or meeting/i
+    assert_no_queries_match(/FROM "(?:council_issue_reviews|council_formal_reviews|meeting_summaries)"/) { get record }
+    assert_select "#voting-record h2", text: "Find a vote"
     assert_select ".member-recorded-motion", text: @motion.description
-    get css_select("#issue-updates a").sole["href"]
+    assert_select "a[href^=?]", issues_member_path(@bittner), count: 0
+    get record_member_path(@bittner)
+    assert_select "a[href^=?]", issues_member_path(@bittner), count: 0
+    get issues_member_path(@bittner)
     assert_select "#issue-updates h2", "Issue history"
     get member_path(@bittner, format: :json)
     assert_response :not_acceptable
@@ -490,7 +494,7 @@ class CouncilTermSummaryTest < ActionDispatch::IntegrationTest
 
     SiteSetting.instance.update!(access_mode: "gated")
     pages = [ [ member_path(@bittner), ".member-term-overview" ], [ campaign, "[data-campaign-proposal]" ],
-      [ record, ".member-vote-filters" ], [ issues_member_path(@bittner), "#issue-updates" ] ]
+      [ record, ".record-vote-search" ], [ issues_member_path(@bittner), "#issue-updates" ] ]
     cache = ActiveSupport::Cache::MemoryStore.new
     cache.write(Crawlers::IpRanges.new.cache_key(:google), { prefixes: [ "66.249.66.0/27" ], fetched_at: Time.current.to_i })
     Rails.stub(:cache, cache) do

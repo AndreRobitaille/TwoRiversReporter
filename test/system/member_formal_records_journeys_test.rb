@@ -16,7 +16,7 @@ class MemberFormalRecordsJourneysTest < ApplicationSystemTestCase
     Ai::OpenAiService.stub(:new, ->(*) { flunk "A display-title edit reuses the source analysis" }) do
       click_button "Save record"
       assert_text "Formal record saved."
-      visit member_path(@member)
+      visit record_member_path(@member)
       page.driver.browser.manage.window.resize_to(390, 844)
       within("#formal-cases") do
         assert_no_text "Corrected synthetic case title"

@@ -1,4 +1,4 @@
-<section class="promise-breakdown" id="promise-index" aria-labelledby="outcomes-heading">
+<section class="profile-report-panel promise-breakdown" id="promise-index" aria-labelledby="outcomes-heading">
   <h2 id="outcomes-heading">Campaign promises</h2>
   <% if reviews.any? %>
     <p class="campaign-answers-jump"><%= link_to "#{reviews.first.fetch("source_record").election_on.year} forum review", "#campaign-answers", data: { turbo: false } %></p>
@@ -7,8 +7,8 @@
     <% label = "No result found by term end" if status == "unresolved" && pace.days_left == 0 %>
     <% group = groups[status] %>
     <% next unless group %>
-    <section class="promise-group" id="promise-group-<%= status %>" data-status="<%= status %>">
-      <h3 class="outcome-heading">
+    <section class="profile-report-group promise-group" id="promise-group-<%= status %>" data-status="<%= status %>">
+      <h3 class="profile-section-band outcome-heading">
         <span class="outcome-count"><%= group.size %></span>
         <span class="outcome-label"><%= label %></span>
       </h3>

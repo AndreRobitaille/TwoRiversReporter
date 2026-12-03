@@ -177,6 +177,25 @@ module MembersHelper
     end
   end
 
+  def record_decision_title(motion)
+    member_decision_title(motion)
+      .sub(/\AAn Ordinance .+? Regarding /i, "")
+      .sub(/\s*\(tabled from [^)]+\)\z/i, "")
+      .sub(/,\s*located at parcel (?:no\.|number\b).*\z/i, "")
+  end
+
+  def record_topic_title(group)
+    group.topic ? topic_title_case(group.topic.canonical_name) : record_decision_title(group.example.motion)
+  end
+
+  def record_motion_explanation(motion, title:)
+    text = motion.description.to_s.squish
+    return if text.blank? || text == title
+    return if text.match?(/\Amotion to (?:waive reading and )?(?:adopt|approve) the (?:ordinance|resolution)[.!]?\z/i)
+
+    text
+  end
+
   def campaign_qualifications(statement)
     summary = " #{normalize_campaign_qualification(statement.data.fetch("summary"))} "
     { "conditions" => "Condition", "timeframe" => "Timing" }.filter_map do |field, label|

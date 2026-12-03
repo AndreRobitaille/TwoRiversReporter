@@ -1,0 +1,48 @@
+<div class="record-activity" data-record-example="<%= entry.vote ? "vote" : "action" %>">
+  <p class="record-activity-meta">
+    <%= tag.time entry.date.strftime("%b %-d, %Y"), datetime: entry.date.iso8601 %>
+    <span><%= entry.motion&.body_name || entry.meeting.body_name %></span>
+  </p>
+  <% if (action = entry.action) %>
+    <% evidence = action.fetch(:evidence) %>
+    <% citation = action.fetch(:citation) %>
+    <% if show_sources %>
+      <blockquote><%= evidence.fetch("quote") %></blockquote>
+    <% elsif action.fetch(:review).is_a?(CouncilProfiles::SavedMotionEvidence) %>
+      <% wording = evidence.fetch("quote").delete_prefix("#{evidence.fetch('speaker')} ") %>
+      <p><%= wording.sub(/\A[[:lower:]]/, &:upcase) %></p>
+    <% else %>
+      <p><%= evidence.fetch("summary") %></p>
+    <% end %>
+    <% if action[:decision].present? %>
+      <p class="record-motion-result"><strong>Motion <%= action.fetch(:decision).humanize.downcase %></strong></p>
+    <% end %>
+    <% if show_sources %>
+      <p><%= citation[:source_url] ? link_to("Meeting minutes", citation.fetch(:source_url)) : link_to("Meeting and sources", meeting_path(entry.meeting)) %></p>
+    <% end %>
+  <% else %>
+    <% vote = entry.vote %>
+    <% motion = entry.motion %>
+    <% title = record_decision_title(motion) %>
+    <% if show_sources %>
+      <h4><%= link_to title, (@council_profile && vote ? member_vote_profile_path(vote) : meeting_path(entry.meeting)) %></h4>
+    <% elsif !title.casecmp?(topic_title) %>
+      <% subject = title.sub(/\A#{Regexp.escape(topic_title)},\s*(?:to\s+)?/i, "").sub(/\A[[:lower:]]/, &:upcase) %>
+      <p class="record-vote-subject"><%= subject %></p>
+    <% end %>
+    <% if (wording = record_motion_explanation(motion, title: title)) %><p><%= wording %></p><% end %>
+    <% if motion.moved_by_id == @member.id %><p><strong><%= @member.name.split.last %> made this motion.</strong></p><% end %>
+    <% if vote %>
+      <%= render "recorded_ballot", vote: vote %>
+    <% elsif motion.outcome.present? %>
+      <p>Decision <strong><%= motion.outcome.titleize %></strong></p>
+    <% end %>
+    <% if show_sources %>
+      <% if (minutes = ResidentContent::VoteMinutes.for(motion)) %>
+        <p><%= profile_source_link minutes.fetch(:label), minutes.fetch(:source_url), agenda_title: motion.agenda_item&.title %></p>
+      <% else %>
+        <p><%= link_to "Meeting and sources", meeting_path(entry.meeting) %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

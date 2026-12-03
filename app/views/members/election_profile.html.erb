@@ -4,10 +4,12 @@
 
 <article class="member-article election-profile" data-controller="profile-disclosures"
          data-action="hashchange@window->profile-disclosures#reveal">
-  <%= render "profile_header", show_term_dates: true %>
+  <%= render "profile_header", show_term_dates: true, show_photo_credit: false %>
+  <%= render "profile_record_nav", current: :overview %>
   <%= gated_content do %>
     <% if params[:decision].present? %>
       <section id="profile-decision" class="member-article-section">
+        <p><%= link_to "Back to full record", record_member_path(@member, committee: @origin_committee&.slug) %></p>
         <% if @linked_vote %>
           <% motion = @linked_vote.motion %>
           <h2><%= member_decision_title(motion) %></h2>
