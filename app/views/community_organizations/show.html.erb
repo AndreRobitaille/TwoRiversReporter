@@ -1,0 +1,11 @@
+<% content_for(:title) { "#{@organization.fetch(:name)} — Two Rivers, WI" } %>
+<% content_for(:description) { @organization.fetch(:description) } %>
+<% content_for(:og_type) { "article" } %>
+
+<article class="committee-article">
+  <%= render "committees/article_header", name: @organization.fetch(:name),
+      introduction: @organization.fetch(:description), badge: "Independent community organization" %>
+
+  <%= link_to "#{@organization.fetch(:link_label)} (opens in a new tab)", @organization.fetch(:url),
+      class: "btn btn--secondary", target: "_blank", rel: "noopener" %>
+</article>

@@ -163,7 +163,9 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
     def assert_full_catalog(extra_urls: [])
       assert_response :success
       expected = [ root_url, about_url, topics_url, meetings_url, committees_url,
-        topic_url(@approved_topic), meeting_url(@meeting), member_url(@member), committee_url(@committee.slug) ] + extra_urls
+        topic_url(@approved_topic), meeting_url(@meeting), member_url(@member), committee_url(@committee.slug),
+        community_organization_url("kiwanis-club-of-two-rivers"), community_organization_url("rotary-club-of-two-rivers"),
+        community_organization_url("two-rivers-optimist-club") ] + extra_urls
       assert_equal expected.sort, sitemap_urls.sort
       assert_not_includes response.body, "SITEMAP_REPORTING_CANARY"
       assert_includes response.headers["Cache-Control"], "no-store"

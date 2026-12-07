@@ -109,7 +109,7 @@
             <%= link_to "What's New", root_path, class: ("active" if controller_name == "home") %>
             <%= link_to "Meetings", meetings_path, class: ("active" if controller_name == "meetings") %>
             <%= link_to "Topics", topics_path, class: ("active" if controller_name == "topics") %>
-            <%= link_to "Committees", committees_path, class: ("active" if controller_name == "committees") %>
+            <%= link_to "Committees", committees_path, class: ("active" if controller_name.in?(%w[committees community_organizations])) %>
             <%= link_to "About", about_path, class: ("active" if controller_name == "pages") %>
 
             <% if authenticated? %>
