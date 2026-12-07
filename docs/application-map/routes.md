@@ -213,6 +213,15 @@ Workflows: [RES-09](resident-workflows.md#res-09--find-a-governing-body-and-curr
 | GET | `/committees(.:format)` | `index` | Present |
 | GET | `/committees/:slug(.:format)` | `show` | Present |
 
+### `community_organizations`
+
+Source: [community organizations controller](../../app/controllers/community_organizations_controller.rb).
+Workflows: [RES-09](resident-workflows.md#res-09--find-a-governing-body-and-current-officials-p1), [RES-11](resident-workflows.md#res-11--cross-an-access-mode-or-audience-boundary-p0).
+
+| Verb | Path | Action | Source check |
+| --- | --- | --- | --- |
+| GET | `/organizations/:slug` | `show` | HTML, public profile for a published organization; unknown slugs return 404 |
+
 ### `members`
 
 Source: [members controller](../../app/controllers/members_controller.rb).

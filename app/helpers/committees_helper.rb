@@ -6,6 +6,51 @@ module CommitteesHelper
     "external" => "Other Organization"
   }.freeze
 
+  # Each rectangle is left, top, width, height on the 1200 × 600 committee-connections image.
+  DIAGRAM_BOXES = [
+    [ "City Council", [ 526, 37, 148, 55 ] ],
+    [ "Public Works Committee", [ 232, 194, 91, 43 ] ],
+    [ "Personnel and Finance Committee", [ 232, 248, 66, 42 ] ],
+    [ "Public Utilities Committee", [ 232, 302, 66, 42 ] ],
+    [ "Community Development Authority", [ 413, 141, 99, 42 ] ],
+    [ "Plan Commission", [ 523, 141, 69, 42 ] ],
+    [ "Environmental Advisory Board", [ 413, 194, 124, 43 ] ],
+    [ "Committee on Aging", [ 548, 194, 57, 43 ] ],
+    [ "Advisory Recreation Board", [ 413, 248, 103, 42 ] ],
+    [ "Business Improvement District Board", [ 557, 248, 105, 42 ] ],
+    [ "Business and Industrial Development Committee", [ 413, 302, 101, 42 ] ],
+    [ "Room Tax Commission", [ 527, 302, 76, 42 ] ],
+    [ "Board of Appeals", [ 748, 141, 108, 42 ] ],
+    [ "Board of Canvassers", [ 748, 194, 124, 43 ] ],
+    [ "Library Board of Trustees", [ 748, 248, 63, 42 ] ],
+    [ "Police and Fire Commission", [ 821, 248, 98, 42 ] ],
+    [ "Two Rivers School Board", [ 748, 302, 135, 42 ] ],
+    [ "Explore Two Rivers Board of Directors", [ 506, 430, 118, 42 ] ],
+    [ "Main Street Board of Directors", [ 657, 430, 84, 42 ] ],
+    [ "Branding and Marketing Committee", [ 826, 430, 142, 42 ] ],
+    [ "Central Park West 365 Planning Committee", [ 826, 484, 115, 42 ] ]
+  ].freeze
+
+  ORGANIZATION_DIAGRAM_BOXES = {
+    "kiwanis-club-of-two-rivers" => [ 232, 430, 69, 42 ],
+    "rotary-club-of-two-rivers" => [ 311, 430, 60, 42 ],
+    "two-rivers-optimist-club" => [ 232, 484, 95, 42 ]
+  }.freeze
+
+  def committee_diagram_links
+    slugs = Committee.where(name: DIAGRAM_BOXES.map(&:first)).pluck(:name, :slug).to_h
+
+    committee_links = DIAGRAM_BOXES.filter_map do |name, bounds|
+      slug = slugs[name]
+      [ name, committee_path(slug), bounds ] if slug
+    end
+    organization_links = ORGANIZATION_DIAGRAM_BOXES.map do |slug, bounds|
+      profile = ResidentContent::CommunityOrganizations::PROFILES.fetch(slug)
+      [ profile.fetch(:name), community_organization_path(slug), bounds ]
+    end
+    committee_links + organization_links
+  end
+
   def committee_type_label(committee_type)
     COMMITTEE_TYPE_DISPLAY[committee_type] || committee_type.titleize
   end

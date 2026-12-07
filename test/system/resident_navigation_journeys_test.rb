@@ -15,6 +15,59 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
     assert_resident_navigation
   end
 
+  test "desktop readers open a committee directly from the diagram while phones can still zoom" do
+    council = Committee.find_or_create_by!(name: "City Council")
+    plan_commission = Committee.find_or_create_by!(name: "Plan Commission")
+
+    visit committees_path
+    within ".committees-diagram-content" do
+      assert_no_selector ".committees-diagram-zoom"
+      find_link(plan_commission.name).click
+    end
+    assert_current_path committee_path(plan_commission.slug)
+    assert_selector "h1", text: /Plan Commission/i
+
+    visit committees_path
+    find(".committees-diagram-link", match: :first).send_keys(:enter)
+    assert_current_path committee_path(council.slug)
+    assert_selector "h1", text: /City Council/i
+
+    page.driver.browser.manage.window.resize_to(390, 844)
+    visit committees_path
+    within ".committees-diagram-content" do
+      assert_no_link council.name
+      zoom = find("button[aria-label='Zoom committee diagram'][aria-expanded='false']")
+      zoom.click
+      assert_selector ".committees-diagram-zoom[aria-expanded='true']"
+      zoom.click
+      assert_selector ".committees-diagram-zoom[aria-expanded='false']"
+    end
+    find(".committees-card[href='#{committee_path(plan_commission.slug)}']").click
+    assert_current_path committee_path(plan_commission.slug)
+    assert_selector "h1", text: /Plan Commission/i
+  end
+
+  test "readers can reach a service club profile from the chart and phone directory" do
+    visit committees_path
+    within ".committees-diagram-content" do
+      find_link("Two Rivers Optimist Club").click
+    end
+    assert_current_path "/organizations/two-rivers-optimist-club"
+    assert_selector "h1", text: /Two Rivers Optimist Club/i
+    assert_text "local scholarships"
+    assert_selector "a[href*='optimist.org/'][target='_blank']", text: /Club listing.*opens in a new tab/i
+
+    page.driver.browser.manage.window.resize_to(390, 844)
+    click_link "All committees"
+    assert_current_path committees_path
+    within "#community-organizations" do
+      find_link(href: "/organizations/kiwanis-club-of-two-rivers").click
+    end
+    assert_current_path "/organizations/kiwanis-club-of-two-rivers"
+    assert_selector "h1", text: /Kiwanis Club of Two Rivers/i
+    assert_text "gave up its Kiwanis International charter"
+  end
+
   test "the mobile Council roster starts with a closed election guide and election links open it" do
     travel_to Date.new(2027, 2, 1) do
       council = Committee.find_or_create_by!(name: "City Council")

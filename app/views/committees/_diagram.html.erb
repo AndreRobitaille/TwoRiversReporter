@@ -1,0 +1,24 @@
+<figure class="committees-diagram-wrap" id="committees-diagram">
+  <figcaption class="committees-diagram-caption">
+    <span class="committees-diagram-desktop-hint">Click a box for details, or scroll down for descriptions.</span>
+    <span class="committees-diagram-mobile-hint">How committees connect · Tap to expand</span>
+  </figcaption>
+  <div class="committees-diagram-content">
+    <div class="committees-diagram-canvas">
+      <%= image_tag "committee-connections-1200.webp",
+          alt: "Diagram showing how Two Rivers committees relate to each other",
+          class: "committees-diagram",
+          width: 1200,
+          height: 600,
+          srcset: "#{asset_path('committee-connections-800.webp')} 800w, #{asset_path('committee-connections-1200.webp')} 1200w",
+          sizes: "(width < 900px) 100vw, 1200px",
+          fetchpriority: "high" %>
+      <% committee_diagram_links.each do |name, href, (left, top, width, height)| %>
+        <%= link_to "", href, class: "committees-diagram-link", title: name, aria: { label: name },
+            style: "--box-left: #{left}; --box-top: #{top}; --box-width: #{width}; --box-height: #{height}" %>
+      <% end %>
+    </div>
+    <button type="button" class="committees-diagram-zoom" aria-label="Zoom committee diagram" aria-expanded="false"
+            onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') === 'false')"></button>
+  </div>
+</figure>

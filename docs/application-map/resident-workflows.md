@@ -266,6 +266,53 @@ rendered HTTP responses and did not exercise browser or production behavior.
 
 ## RES-09 — Find a governing body and current officials (P1)
 
+- **December 7, 2026 community organization profiles (RES-09/11).** The three
+  service-club boxes on the desktop chart and the Community organizations cards
+  lead to public local profiles. Each profile uses the committee page header,
+  identifies the group as independent, and gives a short description and an
+  external link that opens in a new tab. The profiles publish no club rosters.
+  The full sitemap includes the local URLs under the existing access rules.
+
+  Rotary's history and leadership are published on its own site. The Optimist
+  district reports the club's scholarship and volunteer work, and its national
+  directory has a local club listing. The former Kiwanis club's annual derby
+  passed to Two Rivers Fish Derby, Inc. [Rotary history](https://tworiversrotary.com/sitepage/about-our-club),
+  [Rotary leadership](https://tworiversrotary.com/),
+  [Optimist district newsletter](https://winumoptimists.org/wp-content/uploads/2025/10/2025-26_1st_Quarter_Newsletter.pdf#page=13),
+  [Optimist club listing](https://optimist.org/member/clubdirectory/clubdetail.cfm?club=23308),
+  [Kiwanis handoff](https://www.seehafernews.com/2025/08/11/two-rivers-kiwanis-club-resigning-charter-with-kiwanis-international/).
+
+  On `e3ae3376` with local changes, Ruby 4.0.10 and disposable PostgreSQL,
+  `bin/rails test test/controllers/{community_organizations_controller,committees_controller,committees_show_gating,sitemaps_controller}_test.rb test/routing/application_dispatch_test.rb`
+  passed 33 tests and 285 assertions. It checked all three chart and card paths,
+  profile descriptions and outbound links in gated mode, a 404 for an unknown
+  slug, and sitemap inclusion. `CHROME_BIN=/usr/bin/chromium bin/rails test test/system/resident_navigation_journeys_test.rb`
+  passed eight tests and 124 assertions. Both suites had zero skips. The new
+  journey opened Optimist from the desktop chart and Kiwanis from the phone
+  directory. Changing the external link to target the same tab in an isolated
+  copy failed the new-tab assertion. Restoring the link passed. A separate
+  Chromium 158 click opened the actual Optimist International URL in a second
+  tab while the local profile stayed open. The Rotary profile fit at 320px.
+
+- **December 7, 2026 committee diagram.** At 900 CSS pixels and wider, the
+  larger directory diagram opens committee pages or service-club information
+  directly from its boxes. On narrower screens the image can still be enlarged,
+  and the directory cards lead to committee pages.
+
+  On `e3ae3376` with local changes, Ruby 4.0.10 and disposable PostgreSQL,
+  `bin/rails test test/controllers/{committees_controller,committees_show_gating}_test.rb`
+  passed 19 tests and 120 assertions. It checked the current slug, an archived
+  destination, a club URL and the absence of a dead link for a missing record.
+  `CHROME_BIN=/usr/bin/chromium bin/rails test test/system/resident_navigation_journeys_test.rb`
+  passed seven tests and 116 assertions. The new journey opened Plan Commission
+  by mouse and City Council by keyboard, then toggled zoom and followed a
+  directory card at 390px. Both suites had zero skips. In an isolated copy,
+  hiding the desktop links made the browser journey fail when it tried to find
+  the visible Plan Commission link. Restoring the CSS passed. Chromium 158
+  also found all 24 box centers linked at 900px on local development data and
+  showed the focus outline at 1366px. Production was used to check the previous
+  layout and existing destination pages. The updated chart was verified locally.
+
 - **November 28, 2026 development mockup (RES-01/09/11).** On `b4574bbf`
   with local changes, Chromium 155 at 390 × 844 showed Election Day and
   “Show election details” in the closed guide. The full roster and Recent

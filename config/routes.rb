@@ -38,6 +38,7 @@ Rails.application.routes.draw do
     constraints: { year: /\d{4}/, month: /0[1-9]|1[0-2]/, page: /[1-9]\d*/ }
   resources :meetings, only: %i[index show]
   resources :committees, only: %i[index show], param: :slug
+  get "organizations/:slug", to: "community_organizations#show", as: :community_organization, format: false
   get "elections/:year/candidates/:name", to: "council_candidates#show", as: :council_candidate,
     constraints: { year: /\d{4}/, name: /[^\/]+/ }, format: false
   get "members", to: redirect("/committees", status: 301), as: nil

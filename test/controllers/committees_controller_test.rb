@@ -101,6 +101,20 @@ class CommitteesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".committees-diagram[fetchpriority=?]", "high"
   end
 
+  test "committee diagram links named boxes to their own pages" do
+    historical_board = Committee.create!(name: "Central Park West 365 Planning Committee",
+      committee_type: "city", status: "dissolved")
+    @plan_commission.update!(slug: "local-plan-commission")
+
+    get committees_path
+    assert_response :success
+    assert_select ".committees-diagram-link[href=?][aria-label=?]", committee_path(@council.slug), @council.name
+    assert_select ".committees-diagram-link[href=?][aria-label=?]", committee_path(@plan_commission.slug), @plan_commission.name
+    assert_select ".committees-diagram-link[href=?][aria-label=?]", committee_path(historical_board.slug), historical_board.name
+    assert_select ".committees-diagram-link[href='/organizations/rotary-club-of-two-rivers'][aria-label='Rotary Club of Two Rivers']"
+    assert_select ".committees-diagram-link[aria-label='Board of Appeals']", count: 0
+  end
+
   test "index excludes dissolved committees" do
     dissolved = Committee.create!(
       name: "Dissolved Board", slug: "dissolved-board",

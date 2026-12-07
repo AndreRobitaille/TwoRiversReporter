@@ -6,7 +6,7 @@ module Sitemaps
 
     def call
       entries = [ topics_path, meetings_path, committees_path ].map { |path| entry(path) }
-      entries + topic_entries + meeting_entries + committee_entries + member_entries + candidate_entries
+      entries + topic_entries + meeting_entries + committee_entries + organization_entries + member_entries + candidate_entries
     end
 
     private
@@ -42,6 +42,10 @@ module Sitemaps
         Committee.where(status: %w[active dormant]).order(:id).pluck(:slug).map do |slug|
           entry(committee_path(slug))
         end
+      end
+
+      def organization_entries
+        ResidentContent::CommunityOrganizations::PROFILES.keys.map { |slug| entry(community_organization_path(slug)) }
       end
 
       def candidate_entries
