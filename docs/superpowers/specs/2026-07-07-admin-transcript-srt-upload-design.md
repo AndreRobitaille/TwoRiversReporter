@@ -6,7 +6,7 @@ Allow an admin to recover from failed YouTube transcript imports by uploading a 
 
 ## Current Context
 
-The existing admin transcript import form accepts a meeting and YouTube watch URL. It creates a `TranscriptImport`, queues `Admin::TranscriptImportWorkflowJob`, downloads captions through `Documents::TranscriptDownloader`, stores a `MeetingDocument` of `document_type: "transcript"`, then reruns meeting summary generation, hollow appearance pruning, and topic reanalysis.
+The admin transcript import form accepts a meeting and a YouTube recording URL. It creates a `TranscriptImport`, queues `Admin::TranscriptImportWorkflowJob`, downloads captions through `Documents::TranscriptDownloader`, stores a `MeetingDocument` of `document_type: "transcript"`, then reruns meeting summary generation, hollow appearance pruning, and topic reanalysis.
 
 This design keeps that workflow and adds one alternate transcript source for the first step.
 
@@ -52,7 +52,8 @@ The service should:
 
 ## Validation and Errors
 
-The controller continues to require a valid meeting and a valid YouTube watch URL.
+The controller requires a valid meeting and a YouTube recording URL in either the
+`/watch?v=VIDEO_ID` or `/live/VIDEO_ID` format.
 
 When a file is uploaded, the controller should perform light validation before queueing:
 

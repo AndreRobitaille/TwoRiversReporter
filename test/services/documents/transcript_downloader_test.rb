@@ -158,10 +158,15 @@ module Documents
       end
     end
 
-    test "precheck captions available when english data is non-empty" do
+    test "precheck checks captions for a YouTube live URL" do
+      live_url = "https://www.youtube.com/live/AbCdEfGhIj0"
       stdout = { "subtitles" => { "en" => [ { "ext" => "vtt" } ] }, "automatic_captions" => {} }.to_json
-      Open3.stub :capture3, [ stdout, "", OpenStruct.new(success?: true) ] do
-        result = TranscriptDownloader.precheck(@video_url)
+      capture = ->(*args) do
+        assert_equal live_url, args.last
+        [ stdout, "", OpenStruct.new(success?: true) ]
+      end
+      Open3.stub :capture3, capture do
+        result = TranscriptDownloader.precheck(live_url)
         assert_equal :captions_available, result.status
       end
     end

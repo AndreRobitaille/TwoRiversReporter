@@ -6,7 +6,7 @@ class TranscriptPipelineJourneysTest < ApplicationSystemTestCase
   include ActiveJob::TestHelper
   include OfflineTranscriptPipeline
 
-  test "admin uploads a transcript and the queued real pipeline reaches both resident topics and sources" do
+  test "admin uploads a transcript with a YouTube live URL and the real pipeline retains the source" do
     build_pipeline_fixture
     admin = User.create!(email_address: "browser-transcript-admin@example.com", status: "active", admin: true)
     admin.passkey_credentials.create!(external_id: "transcript-eligibility", public_key: "fixture", sign_count: 0)
@@ -17,7 +17,8 @@ class TranscriptPipelineJourneysTest < ApplicationSystemTestCase
     end
     assert_current_path admin_transcript_imports_path
     find("#transcript_import_meeting_id option[value='#{@meeting.id}']").select_option
-    fill_in "YouTube watch URL", with: "https://www.youtube.com/watch?v=AbCdEfGhIj0"
+    youtube_url = "https://www.youtube.com/live/AbCdEfGhIj0"
+    fill_in "YouTube video URL", with: youtube_url
     Dir.mktmpdir("offline-transcript-browser") do |directory|
       file = File.join(directory, "offline.srt")
       File.write(file, @srt)
@@ -27,6 +28,7 @@ class TranscriptPipelineJourneysTest < ApplicationSystemTestCase
     assert_text "Transcript import workflow queued."
     @import = TranscriptImport.where(meeting: @meeting).sole
     assert_equal "queued", @import.status
+    assert_equal youtube_url, @import.youtube_url
     assert_equal @srt.b, @import.srt_file.download.b
     assert_equal [ @import.id ], enqueued_jobs.select { |job| job[:job] == Admin::TranscriptImportWorkflowJob }.sole.fetch(:args)
     with_pipeline_provider { perform_enqueued_jobs(only: Admin::TranscriptImportWorkflowJob) }
@@ -39,7 +41,7 @@ class TranscriptPipelineJourneysTest < ApplicationSystemTestCase
     visit meeting_path(@meeting)
     @facts.each { |fact| assert_text fact }
     assert_selector "a[href='#{@minutes.source_url}']"
-    assert_selector "a[href='#{@import.youtube_url}']"
+    assert_selector "a[href='#{youtube_url}']"
     @topics.each_with_index do |topic, index|
       visit topic_path(topic)
       assert_selector "h1", text: /#{Regexp.escape(topic.name)}/i

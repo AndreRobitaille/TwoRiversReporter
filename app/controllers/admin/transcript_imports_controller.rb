@@ -18,7 +18,7 @@ module Admin
 
       youtube_url = transcript_import_params[:youtube_url].to_s.strip
       unless Documents::TranscriptDownloader.valid_url?(youtube_url)
-        redirect_to admin_transcript_imports_path(meeting_id: meeting.id, youtube_url: youtube_url), alert: "Enter a valid YouTube watch URL."
+        redirect_to admin_transcript_imports_path(meeting_id: meeting.id, youtube_url: youtube_url), alert: "Enter a YouTube watch or livestream URL."
         return
       end
 

@@ -4,7 +4,7 @@ require "timeout"
 
 module Documents
   class TranscriptDownloader
-    YOUTUBE_URL_PATTERN = %r{\Ahttps://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]+\z}
+    YOUTUBE_URL_PATTERN = %r{\Ahttps://www\.youtube\.com/(?:watch\?v=[A-Za-z0-9_-]+|live/[A-Za-z0-9_-]{11})\z}
     YT_DLP_TIMEOUT = 30.seconds
     YT_DLP_BASE_ARGS = [ "yt-dlp", "--no-update", "--js-runtimes", "deno" ].freeze
     YOUTUBE_COOKIES_PATH = "/rails/storage/youtube.cookies.txt"
@@ -30,7 +30,7 @@ module Documents
 
     def self.precheck(video_url)
       unless valid_url?(video_url)
-        return PrecheckResult.new(status: :invalid_url, message: "URL must be a youtube.com watch URL", details: nil)
+        return PrecheckResult.new(status: :invalid_url, message: "Enter a YouTube watch or livestream URL.", details: nil)
       end
 
       stdout, stderr, status = run_yt_dlp(*yt_dlp_args, "--dump-single-json", "--skip-download", video_url)

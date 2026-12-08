@@ -212,7 +212,7 @@ class Admin::TranscriptImportsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to admin_transcript_imports_path(meeting_id: @meeting.id, youtube_url: "https://example.com/not-youtube")
-    assert_match(/Enter a valid YouTube watch URL/i, flash[:alert])
+    assert_equal "Enter a YouTube watch or livestream URL.", flash[:alert]
   end
 
   test "check_url preserves meeting and is non-destructive" do
