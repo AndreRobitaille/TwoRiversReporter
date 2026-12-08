@@ -59,6 +59,14 @@ Current owner direction and the parent issue's bounded acceptance supersede
 older proposal details. For council profiles, apply #234 before promoting a
 detail from the long design into required implementation work.
 
+## Start of Repository Work
+
+Before starting work, run `git pull --ff-only --no-rebase` and refresh the local
+development database from production as Andre has requested. Preserve local changes. For the
+database refresh, use the production SSH rule below, exclude production auth and
+queue state, scrub user admin and passkey fields in a staging restore, and retain
+the prior development database when promoting the verified restore.
+
 ## Mandatory Production SSH Rule
 Before **any** production SSH operation, including read-only inspection, establish
 and verify one persistent SSH tunnel using `.claude/skills/deploying/SKILL.md`.
@@ -83,8 +91,8 @@ Deploy only when Andre explicitly asks. A merge to master is not a deploy.
 Run every Kamal command through the session's `release_kamal` helper
 (`trr_kamal` remains a compatibility alias).
 After a failure, wait at least 5 minutes before any single further attempt.
-Don't copy production data without Andre's yes. On a deploy he asked for, still
-take the playbook's database dump before a destructive migration.
+Other production data copies require Andre's explicit approval. On a deploy he
+asked for, still take the playbook's database dump before a destructive migration.
 
 ## Before Changing X, Read Y
 - Any behavior change or test review → `docs/application-map/README.md`, `docs/application-map/maintenance-and-qa.md`, affected workflow IDs, and their binding product/specialized requirements

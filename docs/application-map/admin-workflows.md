@@ -269,8 +269,9 @@ assertions below are candidate acceptance criteria based on the user's brief.
 
 ## ADM-14 — Check/import a transcript and follow completion (P1)
 
-- **Start / data:** existing meeting, valid YouTube watch URL; caption source or
-  uploaded nonempty `.srt`; separately existing transcript, missing captions and blocked download.
+- **Start / data:** existing meeting, YouTube `/watch?v=` or `/live/` video URL,
+  and YouTube captions or an uploaded nonempty `.srt`. Other starting states
+  include an existing transcript, missing captions, and a blocked download.
 - **Action:** filter/select meeting; Check URL; choose/remove optional SRT; Begin
   Import; refresh Recent workflows and inspect logs.
 - **Required state / visible outcome:** URL precheck makes no import/reporting
@@ -286,6 +287,15 @@ assertions below are candidate acceptance criteria based on the user's brief.
   [view](../../app/views/admin/transcript_imports/show.html.erb),
   [workflow job](../../app/jobs/admin/transcript_import_workflow_job.rb),
   [TranscriptImport](../../app/models/transcript_import.rb). Check URL makes an external metadata request.
+- **December 8 verification (patch based on `bd70acdc`, local PostgreSQL 18.7 and Chromium 158):**
+  `bin/rails test test/system/transcript_pipeline_journeys_test.rb` passed 1 test
+  and 197 assertions. The multipart upload queued one job and retained the `/live/`
+  source through completion and the later meeting page. Restoring the watch-only
+  validator inside the isolated test process reproduced the rejection with one
+  assertion failure. The unmodified validator passed on rerun. The six focused
+  controller, service, and job files passed 50 tests and 832 assertions, and
+  RuboCop passed on the five changed Ruby files. Email, caption metadata, and AI
+  provider responses were simulated.
 
 ## ADM-15 — Regenerate a meeting recap (P1)
 
