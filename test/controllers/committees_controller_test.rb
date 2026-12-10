@@ -237,4 +237,112 @@ class CommitteesControllerTest < ActionDispatch::IntegrationTest
 
     assert_select ".committee-description a[href='https://example.com']", text: "WI Stats"
   end
+
+  test "city council title and description include the election while the window is open" do
+    travel_to Date.new(2026, 12, 10) do
+      get committee_url(@council.slug)
+
+      assert_response :success
+      assert_select "#spring-election"
+      assert_committee_metadata(
+        title: "Two Rivers City Council: Members, Meetings and Votes",
+        description: "Voters elect the Council to set the city budget and make local laws. The city manager runs day-to-day operations. Election Day is April 6, 2027. Current members and recent decisions in plain English."
+      )
+    end
+  end
+
+  test "city council description omits the election date when the window is closed" do
+    travel_to Date.new(2026, 11, 20) do
+      get committee_url(@council.slug)
+
+      assert_response :success
+      assert_select "#spring-election", count: 0
+      assert_committee_metadata(
+        title: "Two Rivers City Council: Members, Meetings and Votes",
+        description: "Voters elect the Council to set the city budget and make local laws. The city manager runs day-to-day operations. Current members and recent decisions in plain English."
+      )
+      assert_not_includes css_select('meta[name="description"]').sole["content"], "April 6, 2027"
+      assert_not_includes css_select('meta[property="og:description"]').sole["content"], "April 6, 2027"
+    end
+  end
+
+  test "plan commission title and description use its card lead" do
+    travel_to Date.new(2026, 12, 10) do
+      get committee_url(@plan_commission.slug)
+
+      assert_response :success
+      assert_select "#spring-election", count: 0
+      assert_committee_metadata(
+        title: "Two Rivers Plan Commission: Members, Meetings and Votes",
+        description: "Reviews zoning and development proposals and makes recommendations to the City Council. Current members and recent decisions in plain English."
+      )
+    end
+  end
+
+  test "a long committee name uses a shorter title that still names the body" do
+    committee = Committee.create!(
+      name: "Business and Industrial Development Committee",
+      committee_type: "city",
+      status: "active"
+    )
+
+    get committee_url(committee.slug)
+
+    assert_response :success
+    title = "Business and Industrial Development Committee: Meetings and Votes"
+    assert_committee_metadata(
+      title: title,
+      description: "Advises on business development and industrial growth. Current members and recent decisions in plain English."
+    )
+    assert_operator css_select("title").sole.text.length, :<=, 65
+  end
+
+  test "a committee with no hand-written lead uses its statutory description cut to a sentence" do
+    committee = Committee.create!(
+      name: "Harbor Appeals Panel",
+      committee_type: "city",
+      status: "active",
+      description: "Hears appeals when a resident believes a city official misapplied a written rule, and may allow a narrow exception. Additional history and procedural detail continue past the search snippet and must stay out of the meta description."
+    )
+
+    get committee_url(committee.slug)
+
+    assert_response :success
+    description = "Hears appeals when a resident believes a city official misapplied a written rule, and may allow a narrow exception."
+    assert_committee_metadata(
+      title: "Two Rivers Harbor Appeals Panel: Members, Meetings and Votes",
+      description: description
+    )
+    rendered = css_select('meta[name="description"]').sole["content"]
+    assert_operator rendered.length, :<=, 155
+    assert_not_includes rendered, "Additional history"
+    assert_not_includes css_select('meta[property="og:description"]').sole["content"], "Additional history"
+  end
+
+  test "a committee name that already says Two Rivers is not doubled in the title" do
+    committee = Committee.create!(
+      name: "Explore Two Rivers Board of Directors",
+      committee_type: "tax_funded_nonprofit",
+      status: "active"
+    )
+
+    get committee_url(committee.slug)
+
+    assert_response :success
+    assert_committee_metadata(
+      title: "Explore Two Rivers Board of Directors: Members and Meetings",
+      description: "Promotes tourism and travel using city room tax funds. Current members and recent decisions in plain English."
+    )
+    assert_not_includes css_select("title").sole.text, "Two Rivers Explore"
+    assert_not_includes css_select('meta[property="og:title"]').sole["content"], "Two Rivers Explore"
+  end
+
+  private
+
+  def assert_committee_metadata(title:, description:)
+    assert_select "title", text: title
+    assert_select 'meta[property="og:title"][content=?]', title
+    assert_select 'meta[name="description"][content=?]', description
+    assert_select 'meta[property="og:description"][content=?]', description
+  end
 end
