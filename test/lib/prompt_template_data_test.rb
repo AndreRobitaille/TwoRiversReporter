@@ -22,4 +22,13 @@ class PromptTemplateDataTest < ActiveSupport::TestCase
     assert_includes instructions, 'Untitled people under "Also Present" are guests'
     assert_includes instructions, "Elected officials attending outside the committee's main roll call are guests"
   end
+
+  test "briefing analysis refuses a vote tally past the seated body" do
+    instructions = PromptTemplateData::PROMPTS.fetch("analyze_topic_briefing").fetch(:instructions)
+
+    assert_includes instructions, "A vote tally must never exceed the number of seated members"
+    assert_includes instructions, "If a count taken from a recording is impossible or unclear"
+    assert_includes instructions, "state the outcome (passed, failed, or approved) without a count"
+    assert_includes instructions, "Do not call the vote unanimous unless the source says so."
+  end
 end
