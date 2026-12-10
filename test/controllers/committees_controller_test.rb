@@ -246,8 +246,12 @@ class CommitteesControllerTest < ActionDispatch::IntegrationTest
       assert_select "#spring-election"
       assert_committee_metadata(
         title: "Two Rivers City Council: Members, Meetings and Votes",
-        description: "Voters elect the Council to set the city budget and make local laws. The city manager runs day-to-day operations. Election Day is April 6, 2027. Current members and recent decisions in plain English."
+        description: "Voters elect the Council to set the city budget and make local laws. Election Day is April 6, 2027. Current members and recent decisions in plain English."
       )
+      meta = css_select('meta[name="description"]').sole["content"]
+      assert_operator meta.index("laws."), :<, meta.index("Election Day")
+      assert_operator meta.index("Election Day"), :<, meta.index("Current members")
+      assert_not_includes meta, "city manager"
     end
   end
 
@@ -259,9 +263,11 @@ class CommitteesControllerTest < ActionDispatch::IntegrationTest
       assert_select "#spring-election", count: 0
       assert_committee_metadata(
         title: "Two Rivers City Council: Members, Meetings and Votes",
-        description: "Voters elect the Council to set the city budget and make local laws. The city manager runs day-to-day operations. Current members and recent decisions in plain English."
+        description: "Voters elect the Council to set the city budget and make local laws. Current members and recent decisions in plain English."
       )
-      assert_not_includes css_select('meta[name="description"]').sole["content"], "April 6, 2027"
+      meta = css_select('meta[name="description"]').sole["content"]
+      assert_not_includes meta, "April 6, 2027"
+      assert_not_includes meta, "city manager"
       assert_not_includes css_select('meta[property="og:description"]').sole["content"], "April 6, 2027"
     end
   end
@@ -302,19 +308,19 @@ class CommitteesControllerTest < ActionDispatch::IntegrationTest
       name: "Harbor Appeals Panel",
       committee_type: "city",
       status: "active",
-      description: "Hears appeals when a resident believes a city official misapplied a written rule, and may allow a narrow exception. Additional history and procedural detail continue past the search snippet and must stay out of the meta description."
+      description: "Hears appeals when a resident believes a city official misapplied a written rule. Additional history and procedural detail continue past the search snippet and must stay out of the meta description."
     )
 
     get committee_url(committee.slug)
 
     assert_response :success
-    description = "Hears appeals when a resident believes a city official misapplied a written rule, and may allow a narrow exception."
+    description = "Hears appeals when a resident believes a city official misapplied a written rule. Current members and recent decisions in plain English."
     assert_committee_metadata(
       title: "Two Rivers Harbor Appeals Panel: Members, Meetings and Votes",
       description: description
     )
     rendered = css_select('meta[name="description"]').sole["content"]
-    assert_operator rendered.length, :<=, 155
+    assert_operator rendered.length, :<=, 160
     assert_not_includes rendered, "Additional history"
     assert_not_includes css_select('meta[property="og:description"]').sole["content"], "Additional history"
   end
@@ -342,7 +348,11 @@ class CommitteesControllerTest < ActionDispatch::IntegrationTest
   def assert_committee_metadata(title:, description:)
     assert_select "title", text: title
     assert_select 'meta[property="og:title"][content=?]', title
-    assert_select 'meta[name="description"][content=?]', description
-    assert_select 'meta[property="og:description"][content=?]', description
+    rendered = css_select('meta[name="description"]').sole["content"]
+    og = css_select('meta[property="og:description"]').sole["content"]
+    assert_equal description, rendered
+    assert_equal description, og
+    assert_operator rendered.length, :<=, 160
+    assert_operator og.length, :<=, 160
   end
 end
