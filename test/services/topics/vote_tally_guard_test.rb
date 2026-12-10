@@ -95,6 +95,51 @@ class Topics::VoteTallyGuardTest < ActiveSupport::TestCase
     assert_match(/stripped "10-0" \(10 exceeds 9 seated\) topic_id=42/, io.string)
   end
 
+  test "keeps a council tally when the next sentence names a smaller body" do
+    topic = Topic.create!(name: "Lease review", status: "approved")
+    council = Meeting.create!(
+      body_name: "City Council", starts_at: 1.day.ago,
+      detail_page_url: "http://example.com/council-sentence"
+    )
+    commission = Committee.create!(name: "Plan Commission")
+    seat(commission, 7, source: "official_roster")
+    plan = Meeting.create!(
+      body_name: "Plan Commission", committee: commission, starts_at: 2.days.ago,
+      detail_page_url: "http://example.com/plan-sentence"
+    )
+    plan.agenda_items.create!(title: "Site plan", order_index: 1).topics << topic
+    guard = Topics::VoteTallyGuard.for(topic: topic, meeting: council)
+    text = "Council approved the lease 5-4. Plan Commission will review the site plan."
+
+    assert_equal text, guard.sanitize(text)
+  end
+
+  test "keeps a tally when one sentence names two bodies" do
+    topic = Topic.create!(name: "Lease referral", status: "approved")
+    council = Meeting.create!(
+      body_name: "City Council", starts_at: 1.day.ago,
+      detail_page_url: "http://example.com/council-clause"
+    )
+    commission = Committee.create!(name: "Plan Commission")
+    seat(commission, 7, source: "official_roster")
+    plan = Meeting.create!(
+      body_name: "Plan Commission", committee: commission, starts_at: 2.days.ago,
+      detail_page_url: "http://example.com/plan-clause"
+    )
+    plan.agenda_items.create!(title: "Referral", order_index: 1).topics << topic
+    guard = Topics::VoteTallyGuard.for(topic: topic, meeting: council)
+    text = "Council voted 10-0 after the Plan Commission recommendation."
+
+    assert_equal text, guard.sanitize(text)
+  end
+
+  test "keeps a measured range next to approval wording" do
+    guard = guard_for("City Council")
+
+    assert_equal "Council approved a 10-12 foot setback.", guard.sanitize("Council approved a 10-12 foot setback.")
+    assert_equal "Council approved a 10-12% increase.", guard.sanitize("Council approved a 10-12% increase.")
+  end
+
   test "school board cap is seven" do
     guard = guard_for("Two Rivers School Board")
 

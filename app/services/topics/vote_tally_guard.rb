@@ -14,6 +14,8 @@ module Topics
     MONTH_BEFORE = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s*\z/i
     PAGE_BEFORE = /\b(?:pages?|pp?)\.?\s*\z/i
     RATIO_AFTER = /\A\s*ratio\b/i
+    UNIT_AFTER = /\A(?:\s*-\s*|\s+)(?:square\s+)?(?:feet|foot|ft|inches|inch|miles|mile|percent|years|year|months|month|days|day|hours|hour|minutes|minute|dollars|dollar|acres|acre)\b|\A\s*%/i
+    ABBREVIATION_BEFORE = /\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|St|pp|p)\.$/i
 
     Removal = Struct.new(:tally, :sum, :limit, keyword_init: true)
     Body = Struct.new(:name, :limit, :pattern, keyword_init: true)
@@ -144,7 +146,9 @@ module Topics
     def ignored_number?(text, match)
       before = text[[ match.begin(0) - 24, 0 ].max...match.begin(0)].to_s
       after = text[match.end(0), 16].to_s
-      before.match?(MONTH_BEFORE) || before.match?(PAGE_BEFORE) || after.match?(RATIO_AFTER)
+      return true if match.begin(0).positive? && text[match.begin(0) - 1] == "$"
+
+      before.match?(MONTH_BEFORE) || before.match?(PAGE_BEFORE) || after.match?(RATIO_AFTER) || after.match?(UNIT_AFTER)
     end
 
     def vote_context?(text, match)
@@ -154,20 +158,40 @@ module Topics
     end
 
     def limit_at(text, index)
-      nearest = nil
-      nearest_distance = nil
-      @bodies.each do |body|
-        next unless body.pattern
+      start_at, finish_at = sentence_span(text, index)
+      sentence = text[start_at...finish_at]
+      named = @bodies.select { |body| body.pattern && sentence.match?(body.pattern) }
+      return nil if named.many?
 
-        text.to_enum(:scan, body.pattern).each do
-          distance = (Regexp.last_match.begin(0) - index).abs
-          next unless nearest_distance.nil? || distance < nearest_distance
+      named.one? ? named.first.limit : @default_limit
+    end
 
-          nearest = body
-          nearest_distance = distance
+    def sentence_span(text, index)
+      start_at = 0
+      (index - 1).downto(0) do |cursor|
+        if sentence_boundary?(text, cursor)
+          start_at = cursor + 1
+          break
         end
       end
-      nearest ? nearest.limit : @default_limit
+      finish_at = text.length
+      (index...text.length).each do |cursor|
+        if sentence_boundary?(text, cursor)
+          finish_at = cursor + 1
+          break
+        end
+      end
+      [ start_at, finish_at ]
+    end
+
+    def sentence_boundary?(text, index)
+      return true if text[index] == "\n"
+      return false unless text[index].match?(/[.!?]/)
+
+      nxt = text[index + 1]
+      return false unless nxt.nil? || nxt.match?(/\s/)
+
+      !text[[ index - 8, 0 ].max..index].match?(ABBREVIATION_BEFORE)
     end
 
     def tally_sum(match)

@@ -372,17 +372,18 @@ provider diagnostics; permanent HTTP rejections bypass transient retries. See
 [behavioral and fault evidence](../testing/2026-10-24-background-job-recovery.md).
 
 A full briefing save drops a vote tally when the two counts exceed the seated
-cap of the body named in that sentence. City Council's cap is 9 and the Two Rivers
-School Board's is 7, the same counts the canonical roster parsers require.
-Another body uses its current official or organization roster, including a
-manual member on that roster. AI-extracted membership is not a cap. With no
-named body, the tally is dropped only when every body on the topic has a cap
-and the count exceeds the largest one. The check covers the headline, the
-upcoming headline, the story, what to watch, process concerns, the factual
-record, and the rendered editorial and record text. A date, a page range, a
-ratio, or a number outside vote wording stays. An unchanged evidence receipt
-still reuses the stored briefing, so this does not rewrite a briefing that
-was already published.
+cap of the one body named in that sentence. City Council's cap is 9 and the
+Two Rivers School Board's is 7, the same counts the canonical roster parsers
+require. Another body uses its current official or organization roster,
+including a manual member on that roster. AI-extracted membership is not a
+cap. A sentence that names more than one body keeps the tally. With no named
+body, the tally is dropped only when every body on the topic has a cap and
+the count exceeds the largest one. A measured range, such as a setback in
+feet, stays. The check covers the headline, the upcoming headline, the story,
+what to watch, process concerns, the factual record, and the rendered
+editorial and record text. A date, a page range, a ratio, or a number outside
+vote wording stays. An unchanged evidence receipt still reuses the stored
+briefing, so this does not rewrite a briefing that was already published.
 
 ## BG-05 — Reconcile current rosters without rewriting attendance (P1)
 
