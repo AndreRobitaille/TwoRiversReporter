@@ -103,7 +103,7 @@ module CommitteesHelper
   end
 
   COMMITTEE_TITLE_LIMIT = 65
-  COMMITTEE_DESCRIPTION_LIMIT = 155
+  COMMITTEE_DESCRIPTION_LIMIT = 160
   COMMITTEE_PLACE_NAME = /\btwo[\s-]+rivers\b/i
   COMMITTEE_TITLE_SUFFIXES = [
     ": Members, Meetings and Votes",
@@ -123,26 +123,43 @@ module CommitteesHelper
 
   def committee_page_description(name, lead:, statutory:, election_on: nil)
     text = lead.to_s.strip
+    election = "Election Day is #{election_on.strftime("%B %-d, %Y")}." if election_on
     if text.present?
-      parts = [ text ]
-      parts << "Election Day is #{election_on.strftime("%B %-d, %Y")}." if election_on
-      parts << COMMITTEE_PAGE_CLOSER
-      parts.join(" ")
+      description = compose_committee_description(text, election)
+      if description.length > COMMITTEE_DESCRIPTION_LIMIT
+        description = compose_committee_description(first_committee_sentence(text), election)
+      end
+      description
     else
-      committee_statutory_description(statutory).presence ||
+      statutory_text = committee_statutory_description(statutory)
+      if statutory_text.present?
+        compose_committee_description(statutory_text, nil)
+      else
         "The #{name} in Two Rivers, WI — members, meetings, and the issues they've taken up."
+      end
     end
   end
 
   private
 
+  def compose_committee_description(lead, election)
+    [ lead, election, COMMITTEE_PAGE_CLOSER ].compact_blank.join(" ")
+  end
+
+  def first_committee_sentence(text)
+    text[/\A.*?[.!?](?=\s|\z)/] || text
+  end
+
   def committee_statutory_description(text)
     plain = text.to_s.gsub(/\s+/, " ").strip
-    return plain if plain.length <= COMMITTEE_DESCRIPTION_LIMIT
+    return "" if plain.empty?
 
-    window = plain[0, COMMITTEE_DESCRIPTION_LIMIT]
-    sentence_end = window.rindex(/[.!?]/)
-    return window[0, sentence_end + 1] if sentence_end && sentence_end >= 80
+    room = COMMITTEE_DESCRIPTION_LIMIT - COMMITTEE_PAGE_CLOSER.length - 1
+    return plain if plain.length <= room
+
+    window = plain[0, room]
+    sentence_end = window.rindex(/[.!?](?=\s|\z)/)
+    return window[0, sentence_end + 1] if sentence_end
 
     word_end = window.rindex(/\s/)
     cut = word_end ? window[0, word_end] : window
