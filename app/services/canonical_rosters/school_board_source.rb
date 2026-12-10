@@ -2,6 +2,7 @@ module CanonicalRosters
   class SchoolBoardSource < Parser
     URL = "https://trschools-k12-wi.community.diligentoneplatform.com/portal/".freeze
     BODY = "Two Rivers School Board".freeze
+    SEATS = 7
     ROLES = {
       "President" => "chair",
       "Vice President" => "vice_chair",
@@ -25,7 +26,7 @@ module CanonicalRosters
 
         entry(name: name, membership_role: role, membership_title: title)
       end
-      validate_unique_entries!(entries, expected: 7)
+      validate_unique_entries!(entries, expected: SEATS)
       unless entries.map(&:membership_title).tally == ROLES.keys.index_with { |title| title == "Commissioner" ? 3 : 1 }
         raise Error, "#{BODY} officer and commissioner seats could not be verified"
       end

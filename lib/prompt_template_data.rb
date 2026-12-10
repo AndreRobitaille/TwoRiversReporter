@@ -1369,6 +1369,13 @@ module PromptTemplateData
           Do not let the audience voice bleed into those fields.
         </constraints>
 
+        <vote_tallies>
+        A vote tally must never exceed the number of seated members of the
+        body that voted. If a count taken from a recording is impossible or
+        unclear, state the outcome (passed, failed, or approved) without a
+        count. Do not call the vote unanimous unless the source says so.
+        </vote_tallies>
+
         <data_sources>
         The TOPIC CONTEXT below contains several data sources. This priority order governs the meeting-based `factual_record`. For `editorial_analysis.current_state`, synthesize the approved background and meeting evidence under <story_depth>; a thin meeting record must not crowd out the underlying dispute. Evaluate supplied investigative assessments under <conduct_assessments>, explaining their basis and uncertainty rather than treating them as established causation or known private motives.
 

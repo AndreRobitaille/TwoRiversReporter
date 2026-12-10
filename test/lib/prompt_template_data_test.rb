@@ -24,7 +24,7 @@ class PromptTemplateDataTest < ActiveSupport::TestCase
   end
 
   test "briefing analysis refuses a vote tally past the seated body" do
-    instructions = PromptTemplateData::PROMPTS.fetch("analyze_topic_briefing").fetch(:instructions)
+    instructions = PromptTemplateData::PROMPTS.fetch("analyze_topic_briefing").fetch(:instructions).gsub(/\s+/, " ")
 
     assert_includes instructions, "A vote tally must never exceed the number of seated members"
     assert_includes instructions, "If a count taken from a recording is impossible or unclear"

@@ -707,6 +707,10 @@ Summaries must:
 - Use verified knowledgebase facts only
 - Never infer motive
 - Surface recurrence and deferral patterns
+- Never publish a vote tally whose counts add up to more than the seated
+  members of the body. If a count from a recording is impossible or unclear,
+  state the outcome without a count. Do not call the vote unanimous unless
+  the source says so.
 
 Topic-aware summaries should: - Reference prior relevant meetings -
 Indicate duration of issue - Note governing body progression (committee

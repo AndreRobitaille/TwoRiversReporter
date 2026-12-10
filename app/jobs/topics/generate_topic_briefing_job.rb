@@ -44,13 +44,17 @@ module Topics
       Citations::TopicAnalysis.copy_references!(analysis_json, references: context[:citation_references])
       analysis_json["source_catalog"] = context[:source_catalog].deep_dup
       analysis_json["evidence_manifest"] = evidence.deep_dup
+      guard = VoteTallyGuard.for(topic: topic, meeting: effective_meeting)
+      analysis_json = guard.sanitize_analysis(analysis_json)
       rendered = ai_service.render_topic_briefing(analysis_json.to_json, source: topic)
+      rendered = guard.sanitize_rendered(rendered)
 
       topic.with_lock do
         current = TopicBriefing.find_by(topic: topic)
         return unless current&.attributes&.slice("id", "updated_at") == original && evidence_current?(topic.id, meeting.id, evidence)
 
         save_briefing(topic, effective_meeting, analysis_json, rendered)
+        guard.log!(topic_id: topic.id)
         propagate_impact(topic, analysis_json)
       end
     end

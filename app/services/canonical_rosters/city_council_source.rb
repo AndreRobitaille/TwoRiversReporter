@@ -1,6 +1,8 @@
 module CanonicalRosters
   class CityCouncilSource < Parser
     URL = "https://www.two-rivers.org/citycouncil".freeze
+    COMMITTEE = "City Council".freeze
+    SEATS = 9
 
     def initialize(fetcher: HttpFetcher.new)
       @fetcher = fetcher
@@ -33,12 +35,12 @@ module CanonicalRosters
 
       Snapshot.new(
         key: "city_council",
-        committee_name: "City Council",
+        committee_name: COMMITTEE,
         membership_source: "official_roster",
         position_source: "official_website",
         source_url: URL,
         managed_roles: %w[chair vice_chair member secretary alternate],
-        entries: validate_unique_entries!(entries, expected: 9)
+        entries: validate_unique_entries!(entries, expected: SEATS)
       )
     end
 
