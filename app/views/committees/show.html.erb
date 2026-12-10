@@ -1,9 +1,8 @@
-<% content_for(:title) { "#{@committee.name} — Two Rivers, WI" } %>
-<% content_for(:description) { @committee.description.presence || "The #{@committee.name} in Two Rivers, WI — members, meetings, and the issues they've taken up." } %>
-<% content_for(:og_type) { "article" } %>
-
 <% council = @committee.name == "City Council" %>
 <% introduction = council ? "Voters elect the Council to set the city budget and make local laws. The city manager runs day-to-day operations." : CommitteesController::CARD_DESCRIPTIONS[@committee.name] %>
+<% content_for(:title) { committee_page_title(@committee.name) } %>
+<% content_for(:description) { committee_page_description(@committee.name, lead: introduction, statutory: @committee.description, election_on: @election&.election_on) } %>
+<% content_for(:og_type) { "article" } %>
 <article class="<%= class_names("committee-article", "committee-article--election": @election) %>">
   <div>
     <%= render "article_header", name: @committee.name, introduction: introduction,

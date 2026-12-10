@@ -101,4 +101,51 @@ module CommitteesHelper
     end
     simple_format(with_links, {}, sanitize: false)
   end
+
+  COMMITTEE_TITLE_LIMIT = 65
+  COMMITTEE_DESCRIPTION_LIMIT = 155
+  COMMITTEE_PLACE_NAME = /\btwo[\s-]+rivers\b/i
+  COMMITTEE_TITLE_SUFFIXES = [
+    ": Members, Meetings and Votes",
+    ": Members and Meetings",
+    ": Meetings and Votes"
+  ].freeze
+  COMMITTEE_PAGE_CLOSER = "Current members and recent decisions in plain English."
+
+  def committee_page_title(name)
+    plain = name.to_s.strip
+    qualified = plain.match?(COMMITTEE_PLACE_NAME) ? plain : "Two Rivers #{plain}"
+    candidates = [ "#{qualified}#{COMMITTEE_TITLE_SUFFIXES.first}" ]
+    candidates.concat(COMMITTEE_TITLE_SUFFIXES.map { |suffix| "#{plain}#{suffix}" })
+    candidates << "#{plain} — Two Rivers, WI"
+    candidates.uniq.find { |title| title.length <= COMMITTEE_TITLE_LIMIT } || candidates.last
+  end
+
+  def committee_page_description(name, lead:, statutory:, election_on: nil)
+    text = lead.to_s.strip
+    if text.present?
+      parts = [ text ]
+      parts << "Election Day is #{election_on.strftime("%B %-d, %Y")}." if election_on
+      parts << COMMITTEE_PAGE_CLOSER
+      parts.join(" ")
+    else
+      committee_statutory_description(statutory).presence ||
+        "The #{name} in Two Rivers, WI — members, meetings, and the issues they've taken up."
+    end
+  end
+
+  private
+
+  def committee_statutory_description(text)
+    plain = text.to_s.gsub(/\s+/, " ").strip
+    return plain if plain.length <= COMMITTEE_DESCRIPTION_LIMIT
+
+    window = plain[0, COMMITTEE_DESCRIPTION_LIMIT]
+    sentence_end = window.rindex(/[.!?]/)
+    return window[0, sentence_end + 1] if sentence_end && sentence_end >= 80
+
+    word_end = window.rindex(/\s/)
+    cut = word_end ? window[0, word_end] : window
+    cut.sub(/[\s,;:]+$/, "")
+  end
 end

@@ -362,6 +362,27 @@ rendered HTTP responses and did not exercise browser or production behavior.
   election for every committee failed the Commission sidebar assertion. It
   passed after restoring the Council condition.
 
+- **December 10, 2026 committee hub titles (RES-09).** The page title and the
+  meta description name the body and say the page lists members, meetings, and
+  votes. City Council uses `Two Rivers City Council: Members, Meetings and Votes`.
+  While `ResidentContent::CouncilElection.current` is present, the description
+  adds that guide's election date. Plan Commission uses its card lead and the
+  same closing sentence, with no election date. A title past 65 characters drops
+  a leading "Two Rivers" and then shortens the trailing words. A name that
+  already contains "Two Rivers" is not prefixed again. A committee with no card
+  lead uses its statutory description, cut on a sentence boundary at or under
+  155 characters. On Ruby 4.0.7 and PostgreSQL 17.11,
+  `bin/rails test test/controllers/{committees_controller,committees_show_gating}_test.rb`
+  passed 25 tests and 194 assertions with zero skips. Replacing the title helper
+  with `City Council — Two Rivers, WI` failed
+  `test_city_council_title_and_description_include_the_election_while_the_window_is_open`
+  at the title assertion. Restoring the helper passed that test: 1 run and 11
+  assertions. `bin/rails test` passed 2818 runs and 21910 assertions, with 0
+  failures, 0 errors, and 1 skip. `PARALLEL_WORKERS=1 bin/rails test:system`
+  passed 62 runs and 1699 assertions with zero skips. RuboCop inspected 1024
+  files with no offenses. Brakeman, bundler-audit, and importmap audit reported
+  no findings.
+
 - **November 22, 2026 Council page (RES-01/09/11).** The ordinary Council
   entry leads with its role, roster and work. Wide screens show the guide
   beside the roster. The homepage election link opens `#spring-election`
