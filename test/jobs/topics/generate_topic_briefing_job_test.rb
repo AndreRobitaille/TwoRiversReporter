@@ -645,4 +645,52 @@ class Topics::GenerateTopicBriefingJobTest < ActiveJob::TestCase
     assert_equal "New headline", @topic.reload.topic_briefing.headline
     assert_equal "Coming up soon", @topic.reload.topic_briefing.upcoming_headline
   end
+
+  test "drops a council vote tally the seated body cannot cast" do
+    analysis_json = {
+      "headline" => "Council voted 10-0 on Nov. 2",
+      "upcoming_headline" => nil,
+      "editorial_analysis" => {
+        "current_state" => "Council voted 10-0 to terminate the lease.",
+        "what_to_watch" => "Council voted 5-4 to keep the hearing on Nov. 2."
+      },
+      "factual_record" => [
+        { "event" => "Council voted 10-0 on Nov. 2.", "date" => "2026-11-02", "citations" => [] }
+      ],
+      "resident_impact" => { "score" => 3, "rationale" => "Affects downtown" }
+    }.to_json
+
+    mock_ai = Minitest::Mock.new
+    mock_ai.expect :analyze_topic_briefing, analysis_json do |arg|
+      arg.is_a?(Hash)
+    end
+    mock_ai.expect :render_topic_briefing, {
+      "editorial_content" => "Council voted 10-0 to terminate the lease. The parcel split follows a 2-1 ratio.",
+      "record_content" => "- Nov. 2 — Council voted 10-0 on Nov. 2."
+    } do |arg|
+      arg.is_a?(String)
+    end
+
+    retrieval_stub = Object.new
+    def retrieval_stub.retrieve_topic_context(*args, **kwargs); []; end
+    def retrieval_stub.format_topic_context(*args); []; end
+
+    RetrievalService.stub :new, retrieval_stub do
+      Ai::OpenAiService.stub :new, mock_ai do
+        Topics::GenerateTopicBriefingJob.perform_now(topic_id: @topic.id, meeting_id: @meeting.id)
+      end
+    end
+
+    briefing = @topic.reload.topic_briefing
+    assert_equal "Council voted on Nov. 2", briefing.headline
+    assert_equal "Council voted to terminate the lease.", briefing.generation_data.dig("editorial_analysis", "current_state")
+    assert_equal "Council voted 5-4 to keep the hearing on Nov. 2.", briefing.generation_data.dig("editorial_analysis", "what_to_watch")
+    assert_equal "Council voted on Nov. 2.", briefing.generation_data.dig("factual_record", 0, "event")
+    assert_includes briefing.editorial_content, "Council voted to terminate the lease."
+    assert_includes briefing.editorial_content, "2-1 ratio"
+    refute_includes briefing.editorial_content, "10-0"
+    refute_includes briefing.record_content, "10-0"
+    assert_includes briefing.record_content, "Nov. 2"
+    mock_ai.verify
+  end
 end
