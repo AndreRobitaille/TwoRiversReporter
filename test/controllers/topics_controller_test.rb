@@ -153,7 +153,8 @@ class TopicsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select ".topics-card .topics-card-image[src*=?]", "/rails/active_storage/representations/proxy/"
-    assert_select ".topics-card .topics-card-image[width=?][height=?]", "396", "264"
+    assert_select ".topics-card .topics-card-image[width='132'][height='88'][loading='lazy'][srcset*=' 2x'][srcset*=' 3x']"
+    assert_select "h2.section-label", text: "What Matters Now"
   end
 
   test "index renders cards without highlighted class" do

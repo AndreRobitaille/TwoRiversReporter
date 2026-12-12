@@ -7,30 +7,19 @@ class MeetingsController < ApplicationController
   RECENT_WINDOW = 21.days
 
   def index
-    upcoming_all = Meeting
-      .where(starts_at: Time.current..UPCOMING_WINDOW.from_now)
-      .includes(:committee, :meeting_documents, :meeting_summaries, agenda_items: :topics)
-      .order(starts_at: :asc)
-
-    # Split upcoming: enriched (has agenda/topics) vs thin (just scheduled)
-    @upcoming_enriched, @upcoming_thin = deduplicate_meetings(upcoming_all, :upcoming).partition { |m| meeting_has_content?(m, :upcoming) }
-
-    recent_all = Meeting
-      .where(starts_at: (RECENT_WINDOW.ago)..Time.current)
-      .includes(:committee, :meeting_documents, :meeting_summaries, agenda_items: :topics)
-      .order(starts_at: :desc)
-
-    # Split recent: enriched (has summary) vs thin (no summary)
-    @recent_enriched, @recent_thin = deduplicate_meetings(recent_all, :recent).partition { |m| meeting_has_content?(m, :recent) }
-
     if params[:q].present?
-      matches = Meeting.search_multi(params[:q])
-      canonical_ids = matches.map { |meeting| Meeting.preferred_duplicate(meeting.identity_matches).id }.uniq
-      @pagy, @search_results = pagy(:offset, Meeting.where(id: canonical_ids).order(starts_at: :desc), limit: 15)
+      @pagy, @search_results = pagy(:offset, ResidentContent::MeetingSelection.search(params[:q]), limit: 15)
+      carded_meetings = @search_results.to_a
+      preload_cards(carded_meetings)
+    else
+      upcoming = Meeting.where(starts_at: Time.current..UPCOMING_WINDOW.from_now).order(starts_at: :asc).to_a
+      recent = Meeting.where(starts_at: RECENT_WINDOW.ago..Time.current).order(starts_at: :desc).to_a
+      preload_cards(upcoming + recent)
+      @upcoming_enriched, @upcoming_thin = ResidentContent::MeetingSelection.canonical(upcoming).partition { |m| meeting_has_content?(m, :upcoming) }
+      @recent_enriched, @recent_thin = ResidentContent::MeetingSelection.canonical(recent).partition { |m| meeting_has_content?(m, :recent) }
+      carded_meetings = @upcoming_enriched + @recent_enriched
     end
 
-    # Cards only render for enriched lists + search results (thin meetings use compact rows).
-    carded_meetings = @upcoming_enriched + @recent_enriched + Array(@search_results)
     @meeting_generated_images = generated_images_for(carded_meetings, surface: :feature)
   end
 
@@ -71,14 +60,12 @@ class MeetingsController < ApplicationController
 
   private
 
-  def deduplicate_meetings(meetings, zone)
-    meetings.group_by(&:duplicate_identity_key)
-      .values
-      .map { |duplicates| preferred_duplicate(duplicates, zone) }
-  end
-
-  def preferred_duplicate(duplicates, zone)
-    Meeting.preferred_duplicate(duplicates)
+  def preload_cards(meetings)
+    ActiveRecord::Associations::Preloader.new(records: meetings,
+      associations: [ :meeting_summaries, { agenda_items: :topics } ]).call
+    # Cards need document status, not the full text of every packet.
+    ActiveRecord::Associations::Preloader.new(records: meetings, associations: :meeting_documents,
+      scope: MeetingDocument.select(:id, :meeting_id, :document_type)).call
   end
 
   def meeting_has_content?(meeting, zone)

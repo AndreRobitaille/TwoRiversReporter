@@ -102,7 +102,8 @@ class MeetingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select ".meetings-card .meetings-card-image[src*=?]", "/rails/active_storage/representations/proxy/"
-    assert_select ".meetings-card .meetings-card-image[width=?][height=?]", "396", "264"
+    assert_select ".meetings-card .meetings-card-image[width='132'][height='88'][loading='lazy'][srcset*=' 2x'][srcset*=' 3x']"
+    assert_select "h2.section-label", text: "What Happened"
   end
 
   test "index collapses duplicate upcoming meetings with same date and normalized name" do
@@ -165,6 +166,37 @@ class MeetingsControllerTest < ActionDispatch::IntegrationTest
     get meetings_url
     assert_response :success
     assert_nil assigns(:search_results)
+  end
+
+  test "search paginates canonical cards without per-match or per-agenda queries" do
+    meetings = 17.times.map do |i|
+      meeting = Meeting.create!(body_name: "Harbor Board", starts_at: (30 + i).days.ago,
+        detail_page_url: "https://example.com/harbor/#{i}")
+      item = meeting.agenda_items.create!(title: "Dock repair")
+      AgendaItemTopic.create!(agenda_item: item, topic: @ongoing_topic)
+      meeting.meeting_summaries.create!(summary_type: "minutes_recap", generation_data: { "headline" => "Dock vote #{i}" })
+      meeting
+    end
+    # A match by timestamp alone must not bring an unrelated body into the results.
+    Meeting.create!(body_name: "Library Board", starts_at: meetings.first.starts_at,
+      detail_page_url: "https://example.com/library")
+
+    queries = []
+    subscriber = lambda do |*, payload|
+      queries << payload[:sql] if !payload[:cached] && payload[:sql].match?(/FROM "(meetings|meeting_documents|topics|agenda_items)"/)
+    end
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+      get meetings_path(q: "Harbor Board")
+    end
+    assert_response :success
+    assert_equal meetings.take(15).map { |m| meeting_path(m) }, css_select(".meetings-card").pluck("href")
+    assert_select ".meetings-topic-pill", text: @ongoing_topic.name, count: 15
+    assert_select ".meetings-card-headline", text: "Dock vote 14"
+    assert_operator queries.size, :<, 15, "Search should batch matching identities, documents and topics"
+
+    get meetings_path(q: "Harbor Board", page: 2)
+    assert_response :success
+    assert_equal meetings.drop(15).map { |m| meeting_path(m) }, css_select(".meetings-card").pluck("href")
   end
 
   test "show assigns ongoing and new topics" do

@@ -15,6 +15,23 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
     assert_resident_navigation
   end
 
+  test "the meetings list skips unused scripts and Share works on a Turbo visit" do
+    visit meetings_path
+    assert_selector ".meetings-card[href='#{meeting_path(@meeting)}']"
+    assert_empty loaded_controller_scripts
+    document_time = page.evaluate_script("performance.timeOrigin")
+
+    find(".meetings-card[href='#{meeting_path(@meeting)}']").click
+    assert_current_path meeting_path(@meeting)
+    wait_for_turbo_navigation
+    assert_equal document_time, page.evaluate_script("performance.timeOrigin")
+    click_button "Share", exact: true
+    assert_button "Copy summary"
+    assert_includes loaded_controller_scripts, "controllers/share_controller"
+    send_keys :escape
+    assert_no_button "Copy summary"
+  end
+
   test "desktop readers open a committee directly from the diagram while phones can still zoom" do
     council = Committee.find_or_create_by!(name: "City Council")
     plan_commission = Committee.find_or_create_by!(name: "Plan Commission")
@@ -188,6 +205,17 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
   end
 
   private
+
+    def loaded_controller_scripts
+      page.evaluate_script(<<~JS)
+        (() => {
+          const imports = JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports
+          const resources = new Set(performance.getEntriesByType("resource").map(entry => entry.name))
+          return Object.keys(imports).filter(name =>
+            name.endsWith("_controller") && resources.has(new URL(imports[name], document.baseURI).href))
+        })()
+      JS
+    end
 
     def assert_resident_navigation
       visit root_path

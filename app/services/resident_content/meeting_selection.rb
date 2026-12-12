@@ -1,13 +1,26 @@
 module ResidentContent
   class MeetingSelection
-    def self.catalog
-      records = Meeting.includes(:committee).to_a
+    def self.catalog(scope = Meeting.all)
+      records = scope.includes(:committee).to_a
       [ MeetingDocument, MeetingSummary ].each do |model|
         association = model == MeetingDocument ? :meeting_documents : :meeting_summaries
         ActiveRecord::Associations::Preloader.new(records: records, associations: association,
           scope: model.select(:id, :meeting_id)).call
       end
       canonical(records)
+    end
+
+    def self.search(query)
+      matches = Meeting.search_multi(query).except(:includes).to_a
+      return Meeting.none if matches.empty?
+
+      # A cancellation or a more complete listing may not contain the search
+      # words. Resolve all listings at the matched times, then keep only the
+      # matched identities. The catalog reads just IDs for content presence.
+      keys = matches.map(&:duplicate_identity_key).to_set
+      candidates = Meeting.where(starts_at: matches.map(&:starts_at).uniq)
+      ids = catalog(candidates).filter_map { |meeting| meeting.id if keys.include?(meeting.duplicate_identity_key) }
+      Meeting.where(id: ids).order(starts_at: :desc)
     end
 
     def self.canonical(meetings)

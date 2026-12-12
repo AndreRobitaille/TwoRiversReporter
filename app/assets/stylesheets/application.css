@@ -116,7 +116,15 @@
    Theme: Living Room (warm cream — public site)
    ============================================ */
 
+/* Keep headlines close to their final line breaks while Space Grotesk loads. */
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 107%;
+}
+
 .theme-living-room {
+  --font-body: 'Space Grotesk', 'Space Grotesk Fallback', sans-serif;
   --color-bg: #faf5eb;
   --color-surface: #ffffff;
   --color-surface-raised: #f0e8d8;
@@ -125,7 +133,8 @@
   --color-border-strong: #c8bda8;
   --color-text: #2c2520;
   --color-text-secondary: #6b5e50;
-  --color-text-muted: #9a8d7e;
+  --color-text-muted: #726556;
+  --color-accent: #b04721;
   --color-text-inverse: #ffffff;
 }
 
@@ -1349,7 +1358,7 @@ small {
   min-width: 200px;
 }
 
-.footer-brand h3 {
+.footer-brand h2 {
   font-size: var(--font-size-lg);
   margin-bottom: var(--space-2);
   color: var(--color-header-text);
@@ -1582,6 +1591,7 @@ small {
 .topics-search-field .topics-search-input {
   width: 100%;
   padding-left: 2.5rem;
+  line-height: var(--line-height-normal);
 }
 
 .topics-search-form .btn--ghost {
@@ -2208,6 +2218,9 @@ tbody tr:hover {
   background: var(--color-warning-light);
   color: var(--color-warning);
 }
+.theme-living-room .badge--warning {
+  color: var(--color-accent-hover);
+}
 .theme-silo .badge--warning {
   border-color: #f0d9b5;
 }
@@ -2510,6 +2523,7 @@ details[open] summary {
 .meetings-search-input {
   width: 100%;
   padding-left: 2.5rem;
+  line-height: var(--line-height-normal);
 }
 
 .meetings-search-form .btn--ghost {
@@ -2578,7 +2592,6 @@ details[open] summary {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  opacity: 0.9;
 }
 
 .meetings-date-day {
@@ -2591,7 +2604,6 @@ details[open] summary {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  opacity: 0.85;
   margin-top: 0.1rem;
 }
 
@@ -3018,7 +3030,7 @@ details[open] summary {
   font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-terra-cotta);
+  color: var(--color-accent);
 }
 
 .meeting-article-docs {
@@ -3067,14 +3079,14 @@ details[open] summary {
 
 /* Share button — terra-cotta accent to differentiate from source links */
 .meeting-doc-link--share {
-  color: var(--color-terra-cotta);
+  color: var(--color-accent);
   border-color: var(--color-terra-cotta);
 }
 
 .meeting-doc-link--share:hover {
   background: color-mix(in srgb, var(--color-terra-cotta) 10%, transparent);
   border-color: var(--color-terra-cotta);
-  color: var(--color-terra-cotta);
+  color: var(--color-accent-hover);
 }
 
 .meeting-doc-link--copied {
@@ -3486,7 +3498,7 @@ a.meeting-vote-member,
 .meeting-topic-door-cta {
   font-family: var(--font-data);
   font-size: var(--font-size-xs);
-  color: var(--color-terra-cotta);
+  color: var(--color-accent);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -4338,7 +4350,7 @@ th.sortable-header:hover {
   font-style: italic;
   font-size: clamp(1.25rem, 2.4vw, 1.55rem);
   line-height: 1.45;
-  color: var(--color-terra-cotta);
+  color: var(--color-accent);
   margin: 0;
   padding: 0 0 0 1.2rem;
   border-left: 3px solid var(--color-terra-cotta);
@@ -4390,7 +4402,7 @@ th.sortable-header:hover {
 
 .topic-upcoming-date.council {
   border-color: var(--color-terra-cotta);
-  color: var(--color-terra-cotta);
+  color: var(--color-accent);
 }
 
 .topic-upcoming-month {
@@ -4539,7 +4551,7 @@ th.sortable-header:hover {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--color-terra-cotta);
+  color: var(--color-accent);
   margin-bottom: 0.5rem;
 }
 
@@ -5980,6 +5992,7 @@ th.sortable-header:hover {
 .campaign-answer .campaign-answer-source, .campaign-answer-captions { margin-top: var(--space-2); }
 .campaign-answer-source { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .campaign-answer-clips { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.campaign-answer-clips a { padding-block: var(--space-1); }
 .campaign-answer a { color: var(--color-primary); text-decoration: underline; text-underline-offset: .18em; }
 .campaign-answer-captions p { margin-top: var(--space-2); }
 .member-term-copy, .promise-reason {
@@ -6242,6 +6255,7 @@ th.sortable-header:hover {
 .record-attendance-jump { font-size: var(--font-size-sm); }
 .record-vote-search { margin-top: var(--space-5); }
 .record-vote-search form { margin-top: var(--space-2); }
+.record-vote-search > p > a { display: inline-block; padding-block: var(--space-2); }
 .record-vote-scope { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .record-vote-search a.record-archive-return {
   min-height: 44px;
@@ -8265,6 +8279,7 @@ turbo-frame[busy] .record-frame-loading { display: block; }
   --portrait-height: 9rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(var(--portrait-height), auto);
   align-items: start;
   column-gap: var(--space-4);
 }
@@ -8283,6 +8298,17 @@ turbo-frame[busy] .record-frame-loading { display: block; }
 }
 
 @media (max-width: 767px) {
+  /* Reserve a 3:4 portrait beside the name before the photo arrives.
+     The row can grow for taller photos or longer names. */
+  .member-article-header:has(> .candidate-photo) {
+    grid-template-columns: minmax(0, 1fr) var(--portrait-width);
+    grid-template-rows: auto minmax(min(var(--portrait-width) * 4 / 3, var(--portrait-height)), auto);
+  }
+
+  .member-article-header > .candidate-photo {
+    justify-self: end;
+  }
+
   .member-full-record .member-article-header:has(> .candidate-photo) {
     --portrait-width: 4.5rem;
     --portrait-height: 5.5rem;

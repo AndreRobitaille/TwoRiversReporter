@@ -180,7 +180,8 @@ module MeetingsHelper
   end
 
   def approved_substantive_topics(meeting)
-    substantive_agenda_items(meeting).flat_map(&:topics).uniq.select(&:approved?)
+    # Keep tied card topics in the same order with or without preloading.
+    substantive_agenda_items(meeting).flat_map { |item| item.topics.sort_by(&:id) }.uniq.select(&:approved?)
   end
 
   def matched_agenda_item_for_summary_item(meeting, item)
@@ -230,11 +231,9 @@ module MeetingsHelper
   end
 
   def substantive_agenda_items(meeting)
-    items = if meeting.respond_to?(:agenda_items)
-      meeting.agenda_items.respond_to?(:substantive) ? meeting.agenda_items.substantive : meeting.agenda_items
-    else
-      []
-    end
+    items = meeting.respond_to?(:agenda_items) ? meeting.agenda_items : []
+    # Scoping an already loaded association discards its preloaded topics.
+    items = items.substantive if items.respond_to?(:substantive) && !items.loaded?
 
     items = items.reject { |i| i.respond_to?(:structural?) ? i.structural? : i.respond_to?(:kind) && i.kind == "section" }
     items.reject { |i| i.title.to_s.match?(PROCEDURAL_TITLE_PATTERN) }
