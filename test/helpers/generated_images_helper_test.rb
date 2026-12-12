@@ -11,13 +11,15 @@ class GeneratedImagesHelperTest < ActionView::TestCase
     bytes = canvas.insert(top_edge, 0, 0).insert(bottom_edge, 0, 270).write_to_buffer(".png")
     image.file.attach(io: StringIO.new(bytes), filename: "map-boundaries.png", content_type: "image/png")
 
-    variant = generated_image_variant(image, size: :feature).processed
-    rendered = Vips::Image.new_from_buffer(variant.download, "")
-    assert_equal [ 800, 533 ], [ rendered.width, rendered.height ]
-    top = rendered.getpoint(400, 10)
-    bottom = rendered.getpoint(400, 523)
-    assert top[0] > 200 && top[1] < 30 && top[2] < 30, "top edge must survive"
-    assert bottom[2] > 200 && bottom[0] < 30 && bottom[1] < 30, "bottom edge must survive"
+    { feature: [ 800, 533 ], thumbnail: [ 132, 88 ] }.each do |size, dimensions|
+      variant = generated_image_variant(image, size: size).processed
+      rendered = Vips::Image.new_from_buffer(variant.download, "")
+      assert_equal dimensions, [ rendered.width, rendered.height ]
+      top = rendered.getpoint(rendered.width / 2, 4)
+      bottom = rendered.getpoint(rendered.width / 2, rendered.height - 5)
+      assert top[0] > 200 && top[1] < 30 && top[2] < 30, "top edge must survive"
+      assert bottom[2] > 200 && bottom[0] < 30 && bottom[1] < 30, "bottom edge must survive"
+    end
     assert_equal "Uploaded image", generated_image_cutline(image)
   end
 end

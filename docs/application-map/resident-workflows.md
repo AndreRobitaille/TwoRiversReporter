@@ -12,6 +12,10 @@ Subsequent [November 1 date and card-label evidence](meeting-card-dates-2026-11-
 covers specific RES-01/02/03/04/05/06/09/11 variants; the historical discovery
 status below does not imply complete coverage of those workflows.
 
+The [December 12 page speed checks](resident-page-speed-2026-12-12.md) cover
+meeting search and duplicate resolution, public script loading, responsive
+illustrations, reading stability and source links on phones and desktops.
+
 ## RES-01 — Discover an issue from What's New (P1)
 
 - **Start / data:** approved reusable topics with recent activity and varied
@@ -172,8 +176,11 @@ rendered HTTP responses and did not exercise browser or production behavior.
   deduplication across distinct bodies/times, stale cancellation, gated headline.
 - **Observed:** [MeetingsController](../../app/controllers/meetings_controller.rb),
   [index](../../app/views/meetings/index.html.erb),
-  [Meeting](../../app/models/meeting.rb). Website lists use 21-day recent/upcoming
-  windows; API meeting catalog is not limited to those windows.
+  [Meeting](../../app/models/meeting.rb). Website browsing uses 21-day recent
+  and upcoming windows. [MeetingSelection](../../app/services/resident_content/meeting_selection.rb)
+  resolves matches against other listings at the same times before pagination.
+  Search loads the selected page's card content separately. The API catalog
+  remains independent of the browse windows.
 - **October 24 archive experiment:** permanent month navigation supplements
   those windows, with canonical past meetings and 50 records per page. See the
   [experiment contract and verification](search-experiments-2026-10-24.md).

@@ -266,6 +266,9 @@ assertions below are candidate acceptance criteria based on the user's brief.
   [image panel](../../app/views/admin/generated_images/_panel.html.erb),
   [GeneratedImage](../../app/models/generated_image.rb),
   [Generator](../../app/services/generated_images/generator.rb). Real generation requires separate authorization.
+- [December 12 delivery checks](resident-page-speed-2026-12-12.md) cover
+  replacement after a new recap, recurring topic refresh and preservation of
+  uploaded map edges in public thumbnails. The provider was simulated.
 
 ## ADM-14 — Check/import a transcript and follow completion (P1)
 

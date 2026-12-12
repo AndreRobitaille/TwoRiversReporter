@@ -46,7 +46,8 @@ Warm cream/sand tones. The Lustron interior.
 | `--color-border-strong` | `#c8bda8` | Emphasized borders |
 | `--color-text` | `#2c2520` | Body text (espresso) |
 | `--color-text-secondary` | `#6b5e50` | Secondary text (driftwood) |
-| `--color-text-muted` | `#9a8d7e` | Muted text, placeholders |
+| `--color-text-muted` | `#726556` | Muted text and placeholders on white, cream and raised surfaces |
+| `--color-accent` | `#b04721` | Links and small terra cotta text on light backgrounds |
 
 ### Silo Neutrals
 
@@ -87,7 +88,7 @@ Same names in both themes, mapped to identity colors with theme-appropriate ligh
 | Role | Font | Source | Fallback |
 |------|------|--------|----------|
 | **Display** | Outfit | Google Fonts (variable, 100–900) | sans-serif |
-| **Body** | Space Grotesk | Google Fonts (300–700) | sans-serif |
+| **Body** | Space Grotesk | Google Fonts (300–700) | On public pages, local Arial or Liberation Sans at 107% while loading, then generic sans-serif if unavailable |
 | **Data** | DM Mono | Google Fonts (300, 400, 500) | monospace |
 
 ### Font Tokens
@@ -479,6 +480,7 @@ Theme class on `<body>` determines which neutral palette is active:
 
 /* Theme-specific neutrals */
 .theme-living-room {
+  --font-body: 'Space Grotesk', 'Space Grotesk Fallback', sans-serif;
   --color-bg: #faf5eb;
   --color-surface: #ffffff;
   --color-surface-raised: #f0e8d8;
@@ -486,7 +488,8 @@ Theme class on `<body>` determines which neutral palette is active:
   --color-border-strong: #c8bda8;
   --color-text: #2c2520;
   --color-text-secondary: #6b5e50;
-  --color-text-muted: #9a8d7e;
+  --color-text-muted: #726556;
+  --color-accent: #b04721;
 }
 
 .theme-silo {

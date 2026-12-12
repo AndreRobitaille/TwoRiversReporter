@@ -80,7 +80,8 @@
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= stylesheet_link_tag "home", "data-turbo-track": "reload" if controller_name == "home" %>
     <%= stylesheet_link_tag "about", "data-turbo-track": "reload" if controller_name == "pages" && action_name == "about" %>
-    <%= javascript_importmap_tags %>
+    <%= javascript_importmap_tags "resident" %>
+    <%= javascript_module_preload_tag asset_path("controllers/application.js") %>
 
   </head>
 
@@ -145,7 +146,7 @@
       <footer class="site-footer">
         <div class="container">
           <div class="footer-brand">
-            <h3>Two Rivers Matters</h3>
+            <h2>Two Rivers Matters</h2>
             <p>A civic transparency project for Two Rivers, WI residents. Stay informed about city meetings, decisions, and voting records.</p>
           </div>
 

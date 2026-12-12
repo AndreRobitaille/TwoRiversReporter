@@ -15,14 +15,9 @@
   <div class="meetings-card-body">
     <% if has_image %>
       <div class="meetings-card-media">
-        <% dimensions = generated_image_dimensions(size: :standard) %>
-        <%= image_tag generated_image_proxy_path(generated_image, size: :standard),
+        <%= generated_image_thumbnail_tag generated_image,
           alt: "Illustration for #{meeting.body_name.sub(/ Meeting$/, '')}",
-          class: "meetings-card-image",
-          loading: "lazy",
-          decoding: "async",
-          width: dimensions[:width],
-          height: dimensions[:height] %>
+          css_class: "meetings-card-image" %>
       </div>
     <% end %>
     <div class="meetings-card-top">

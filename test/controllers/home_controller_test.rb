@@ -66,6 +66,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   test "renders successfully" do
     get root_url
     assert_response :success
+    assert_select "h2.section-label", text: "Next Up"
+    assert_select ".footer-brand h2", text: "Two Rivers Matters"
   end
 
   test "homepage does not load unrelated page stylesheets" do
