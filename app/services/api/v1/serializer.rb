@@ -32,7 +32,7 @@ module Api
 
       def topic_detail(record)
         briefing = record.published_topic_briefing
-        upcoming = record.topic_appearances.joins(:meeting).where("meetings.starts_at > ?", Time.current)
+        upcoming = record.topic_appearances.joins(:meeting).merge(Meeting.not_cancelled).where("meetings.starts_at > ?", Time.current)
           .includes(:meeting, :agenda_item).order("meetings.starts_at ASC", id: :asc)
         result = topic(record)
         result.merge(briefing: briefing_payload(briefing), upcoming: upcoming.limit(10).map { |entry| appearance(entry) },

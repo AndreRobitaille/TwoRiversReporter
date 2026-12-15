@@ -24,6 +24,20 @@ module MeetingsHelper
 
   MEETING_BUFFER = 3.hours
 
+  def archived_agenda_path(meeting, document)
+    return unless meeting.cancelled? && document.document_type == "agenda_pdf"
+
+    archive = document.current_source_version
+    return unless archive&.file&.attached? && archive.file.content_type == "application/pdf"
+
+    rails_blob_path(archive.file, only_path: true)
+  end
+
+  def cancellation_label(meeting)
+    name = meeting.body_name.to_s.sub(/\s*[-(]?\s*\b(cancelled|canceled|no quorum)\b.*\z/i, "").presence || "Meeting"
+    "#{name} canceled · #{meeting.starts_at.strftime("%b %-d, %Y at %-I:%M %p")}"
+  end
+
   # Clean a meeting name for display. Strips trailing " Meeting", parenthetical
   # status suffixes, date suffixes the AI sometimes appends, and " - NO QUORUM".
   # Safe to call with either canonical Meeting.body_name values or raw AI text.

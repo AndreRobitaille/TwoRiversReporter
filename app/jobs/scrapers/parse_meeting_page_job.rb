@@ -6,6 +6,7 @@ module Scrapers
 
     def perform(meeting_id, enqueue_downloads: true)
       meeting = Meeting.find(meeting_id)
+      return if meeting.superseded_by_id
       parsed_successfully = false
 
       agent = Mechanize.new

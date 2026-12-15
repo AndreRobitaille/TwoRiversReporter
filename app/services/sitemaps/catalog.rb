@@ -21,7 +21,7 @@ module Sitemaps
       end
 
       def meeting_entries
-        meetings = Meeting.order(:id).select(:id, :starts_at, :committee_id, :body_name, :status, :updated_at).to_a
+        meetings = Meeting.current_notices.order(:id).select(:id, :starts_at, :committee_id, :body_name, :status, :updated_at).to_a
         # Canonical selection needs association presence, not document or summary text.
         [ :meeting_documents, :meeting_summaries ].each do |association|
           model = Meeting.reflect_on_association(association).klass

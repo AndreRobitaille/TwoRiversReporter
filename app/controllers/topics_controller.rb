@@ -97,6 +97,7 @@ class TopicsController < ApplicationController
     @upcoming = @topic.topic_appearances
                       .includes(meeting: [], agenda_item: [])
                       .joins(:meeting)
+                      .merge(Meeting.not_cancelled)
                       .left_joins(:agenda_item)
                       .where("meetings.starts_at > ?", Time.current)
                       .order("meetings.starts_at ASC, meetings.id ASC, agenda_items.order_index ASC, topic_appearances.id ASC")
@@ -117,10 +118,14 @@ class TopicsController < ApplicationController
     @record_meetings = @topic.topic_appearances
                              .includes(meeting: :meeting_summaries, agenda_item: [])
                              .group_by { |a| a.appeared_at.to_date.to_s }
+    @cancelled_meetings = @record_meetings.values.flatten.map(&:meeting).uniq.select do |meeting|
+      meeting.cancelled? && meeting.starts_at && meeting.starts_at >= 21.days.ago
+    end
 
     # Coming Up fallback: most frequent committee for this topic
     @typical_committee = @topic.topic_appearances
                                .joins(:meeting)
+                               .merge(Meeting.not_cancelled)
                                .group("meetings.body_name")
                                .order(Arel.sql("COUNT(*) DESC"))
                                .limit(1)

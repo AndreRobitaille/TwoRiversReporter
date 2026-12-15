@@ -7,6 +7,7 @@ module Topics
       meeting = Meeting.find(meeting_id)
 
       return unless topic.approved?
+      return if meeting.cancelled? || meeting.superseded_by_id
       return unless topic_has_substantive_item_for_meeting?(topic, meeting)
       return if topic.topic_briefing&.evidence_withdrawn_at?
 
@@ -27,6 +28,7 @@ module Topics
 
     def update_headline_only(topic, meeting)
       topic.with_lock do
+        return unless Meeting.not_cancelled.exists?(id: meeting.id)
         briefing = topic.topic_briefing || topic.build_topic_briefing
         return if briefing.evidence_withdrawn_at?
 
@@ -63,6 +65,7 @@ module Topics
       result = Ai::OpenAiService.new.generate_briefing_interim(context)
 
       topic.with_lock do
+        return unless Meeting.not_cancelled.exists?(id: meeting.id)
         current = TopicBriefing.find_by(topic: topic)
         return unless current&.attributes&.slice("id", "updated_at") == original && !current&.evidence_withdrawn_at?
         briefing = current || topic.build_topic_briefing

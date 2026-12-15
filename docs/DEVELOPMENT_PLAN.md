@@ -24,8 +24,10 @@ AI-generated content must never replace or obscure official documents.
 
 A resolved committee/group plus the exact scheduled timestamp identifies one
 meeting. Title changes, cancellation reasons, and replacement source-page URLs
-do not create another event. Different committees or timestamps remain distinct;
-unknown groups fall back to a normalized body name at that exact timestamp.
+do not create another event. Unknown groups fall back to a normalized body name.
+Different starts remain distinct except for a revised time on the same city
+detail URL, for the same group on the same Central date. The city reuses URLs
+across dates. Neither the date nor the distance between times establishes identity.
 
 Discovery serializes writes for an event and preserves an observed cancellation
 when an older non-cancellation listing is encountered again. Cancellation is an
@@ -37,6 +39,13 @@ or records with generated images. Cancellation notices override stale summaries
 in cards, detail pages, metadata, and sharing. Source documents remain available
 under the existing access rules. Historical data consolidation is a separate,
 reviewed operation; this change does not delete or reparent existing records. Tracked in GitHub Issues: #139 (https://github.com/AndreRobitaille/TwoRiversReporter/issues/139).
+
+A reviewed empty notice can point to its agenda-backed replacement while
+retaining its original time and URL. A cancellation also removes the meeting
+from prospective topic coverage and withdraws dependent predictions across
+resident pages, search and the API. Preserve the original analysis privately,
+the dated meeting record, decisions and official agenda. See the
+[December 15 verification and replay](application-map/meeting-notices-2026-12-15.md).
 
 ## Generated Civic Images
 

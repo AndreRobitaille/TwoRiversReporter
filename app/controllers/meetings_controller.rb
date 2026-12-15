@@ -12,8 +12,8 @@ class MeetingsController < ApplicationController
       carded_meetings = @search_results.to_a
       preload_cards(carded_meetings)
     else
-      upcoming = Meeting.where(starts_at: Time.current..UPCOMING_WINDOW.from_now).order(starts_at: :asc).to_a
-      recent = Meeting.where(starts_at: RECENT_WINDOW.ago..Time.current).order(starts_at: :desc).to_a
+      upcoming = Meeting.current_notices.where(starts_at: Time.current..UPCOMING_WINDOW.from_now).order(starts_at: :asc).to_a
+      recent = Meeting.current_notices.where(starts_at: RECENT_WINDOW.ago..Time.current).order(starts_at: :desc).to_a
       preload_cards(upcoming + recent)
       @upcoming_enriched, @upcoming_thin = ResidentContent::MeetingSelection.canonical(upcoming).partition { |m| meeting_has_content?(m, :upcoming) }
       @recent_enriched, @recent_thin = ResidentContent::MeetingSelection.canonical(recent).partition { |m| meeting_has_content?(m, :recent) }

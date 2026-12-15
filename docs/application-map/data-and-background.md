@@ -60,6 +60,9 @@ Jobs can be queued/delayed, skipped, retried, or fail between these boundaries.
 
 ## BG-01 — Discover/update an event and preserve cancellation (P1)
 
+- [Revised city notices](meeting-notices-2026-12-15.md) can move the same
+  event within its Central day. A reviewed superseded notice retains its
+  original event data. Discovery and the repair sweep skip that notice.
 - **Start / data:** city listings, exact committee/start identity, alternate
   detail URLs/titles and cancellation; existing records/documents.
 - **Trigger:** scheduled discovery or explicitly launched full pipeline refresh.
@@ -262,6 +265,9 @@ transport, including replay and the refusal of canceled or future later meetings
 
 ## BG-04 — Update topic continuity and resident priorities (P1)
 
+- [Cancellation withdrawal](../../app/services/topics/withdraw_cancelled_briefings.rb)
+  removes dependent briefings from publication under the topic locks.
+  Delayed briefing jobs recheck the meeting and current inputs before saving.
 - **Start / data:** exact/alias/novel concern, multiple agenda appearances and
   bodies, historical/future evidence, protected human overrides and blocklists.
 - **Trigger:** topic extraction/reanalysis, triage, continuity, briefing/description

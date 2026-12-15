@@ -1,7 +1,7 @@
 module ResidentContent
   class MeetingSelection
     def self.catalog(scope = Meeting.all)
-      records = scope.includes(:committee).to_a
+      records = scope.current_notices.includes(:committee).to_a
       [ MeetingDocument, MeetingSummary ].each do |model|
         association = model == MeetingDocument ? :meeting_documents : :meeting_summaries
         ActiveRecord::Associations::Preloader.new(records: records, associations: association,

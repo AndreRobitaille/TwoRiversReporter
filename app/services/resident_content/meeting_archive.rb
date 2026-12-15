@@ -1,7 +1,7 @@
 module ResidentContent
   class MeetingArchive
     def initialize(as_of: Time.current)
-      @past_meetings = Meeting.where(starts_at: ..as_of)
+      @past_meetings = Meeting.current_notices.where(starts_at: ..as_of)
     end
 
     def months

@@ -98,21 +98,32 @@ module Scrapers
       end
 
       Meeting.transaction do
-        # Serialize discovery of the same event, including concurrent scraper runs.
-        group = Committee.resolve(title_text)&.id || Meeting.normalized_body_name(title_text)
-        identity = "meeting:#{group}:#{starts_at.utc.iso8601(6)}"
+        # Serialize alternate times as well as alternate titles. The lock is
+        # deliberately broader than the identity test below.
+        committee = Committee.resolve(title_text)
+        group = committee&.id || Meeting.normalized_body_name(title_text)
+        identity = "meeting:#{group}:#{starts_at.to_date}"
         connection = Meeting.connection
         connection.execute("SELECT pg_advisory_xact_lock(hashtext(#{connection.quote(identity)}))")
 
         # Upsert Meeting
-        meeting = find_existing_meeting(starts_at, title_text, detail_url)
+        meeting = find_existing_meeting(starts_at, title_text, detail_url, committee)
+        meeting.lock!("FOR NO KEY UPDATE") if meeting.persisted?
+        next meeting.superseded_by_id if meeting.superseded_by_id
+
         preserve_existing_details = preserve_existing_details?(meeting, title_text)
+        if meeting.persisted? && meeting.starts_at != starts_at
+          previous = Array(meeting.processing_state["superseded_starts"])
+          next meeting.id if preserve_existing_details || previous.include?(starts_at.utc.iso8601)
+
+          meeting.processing_state = meeting.processing_state.merge("superseded_starts" => previous + [ meeting.starts_at.utc.iso8601 ])
+        end
 
         # Update attributes
         meeting.detail_page_url = detail_url unless preserve_existing_details
         meeting.starts_at = starts_at
         meeting.body_name = title_text unless preserve_existing_details
-        meeting.committee = Committee.resolve(title_text) unless preserve_existing_details
+        meeting.committee = committee unless preserve_existing_details
         meeting.meeting_type = "regular" # Default, can be refined later
         meeting.status = meeting.cancelled? ? "cancelled" : determine_status(starts_at)
 
@@ -121,6 +132,11 @@ module Scrapers
         end
 
         if meeting.save
+          if meeting.saved_change_to_starts_at? && meeting.starts_at_before_last_save
+            TopicAppearance.where(meeting_id: meeting.id, appeared_at: meeting.starts_at_before_last_save)
+              .update_all(appeared_at: meeting.starts_at, updated_at: Time.current)
+          end
+          Topics::WithdrawCancelledBriefings.call(meeting) if meeting.cancelled? && meeting.saved_change_to_status?
           Scrapers::ParseMeetingPageJob.perform_later(meeting.id) if enqueue_parse_jobs
           meeting.id
         else
@@ -134,9 +150,18 @@ module Scrapers
       "held"
     end
 
-    def find_existing_meeting(starts_at, title_text, detail_url)
-      committee = Committee.resolve(title_text)
-      candidates = Meeting.where(starts_at: starts_at).includes(:meeting_documents, :meeting_summaries).order(:id).to_a
+    def find_existing_meeting(starts_at, title_text, detail_url, committee = Committee.resolve(title_text))
+      # The city reuses URLs on other dates. Prefer a matching event on
+      # this Central day, then allow a replacement URL at the exact start.
+      group = committee ? [ :committee, committee.id ] : [ :body, Meeting.normalized_body_name(title_text) ]
+      source = Meeting.where(detail_page_url: detail_url, starts_at: starts_at.all_day)
+        .select { |record| record.same_city_event?(detail_url, starts_at, group) }
+      exact = source.select { |record| record.starts_at == starts_at }
+      return exact.first if exact.one? && exact.first.superseded_by_id
+      current = source.reject(&:superseded_by_id)
+      return current.first if exact.empty? && current.one?
+
+      candidates = Meeting.current_notices.where(starts_at: starts_at).includes(:meeting_documents, :meeting_summaries).order(:id).to_a
       matches = if committee
         candidates.select { |meeting| meeting.committee_id == committee.id }
       else

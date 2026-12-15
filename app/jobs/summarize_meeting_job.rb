@@ -49,6 +49,8 @@ class SummarizeMeetingJob < ApplicationJob
   end
 
   def run_agenda_preview_mode(meeting)
+    return if meeting.cancelled? || meeting.superseded_by_id
+
     agenda_doc = meeting.latest_document("agenda_pdf")
     return if agenda_doc.nil? || agenda_doc.extracted_text.blank?
 
