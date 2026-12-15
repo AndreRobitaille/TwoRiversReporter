@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_160600) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -957,9 +957,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_170000) do
     t.bigint "minutes_publication_id"
     t.boolean "council_ai_budget_required", default: false, null: false
     t.bigint "council_ai_budget_run_id"
+    t.bigint "superseded_by_id"
     t.index [ "committee_id" ], name: "index_meetings_on_committee_id"
     t.index [ "council_ai_budget_run_id" ], name: "index_meetings_on_council_ai_budget_run_id"
     t.index [ "minutes_publication_id" ], name: "index_meetings_on_minutes_publication_id"
+    t.index [ "superseded_by_id" ], name: "index_meetings_on_superseded_by_id"
   end
 
   create_table "member_aliases", force: :cascade do |t|
@@ -1604,6 +1606,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_170000) do
   add_foreign_key "meeting_summaries", "meetings"
   add_foreign_key "meetings", "committees"
   add_foreign_key "meetings", "council_ai_budget_runs"
+  add_foreign_key "meetings", "meetings", column: "superseded_by_id"
   add_foreign_key "meetings", "minutes_publications"
   add_foreign_key "member_aliases", "members"
   add_foreign_key "member_positions", "members"

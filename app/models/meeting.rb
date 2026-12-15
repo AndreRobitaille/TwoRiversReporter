@@ -9,6 +9,7 @@ class Meeting < ApplicationRecord
   has_many :meeting_attendances, dependent: :destroy
   has_many :knowledge_sources, dependent: :nullify
   belongs_to :committee, optional: true
+  belongs_to :superseded_by, class_name: "Meeting", optional: true
   belongs_to :minutes_publication, optional: true
   has_many :minutes_extractions, dependent: :nullify
   has_many :minutes_publications, dependent: :nullify
@@ -17,8 +18,14 @@ class Meeting < ApplicationRecord
   validates :detail_page_url, presence: true
   validate :retain_council_budget_requirement
 
-  scope :upcoming, -> { where("starts_at > ?", Time.current).order(starts_at: :asc) }
-  scope :recent, -> { where("starts_at <= ?", Time.current).order(starts_at: :desc) }
+  scope :current_notices, -> { where(superseded_by_id: nil) }
+  # Calendar lists retain cancellations. Prospective reporting must not use them.
+  scope :not_cancelled, -> {
+    current_notices.where("meetings.status IS DISTINCT FROM 'cancelled' AND COALESCE(meetings.body_name, '') !~* ?",
+      '\m(cancelled|canceled|no quorum)\M')
+  }
+  scope :upcoming, -> { current_notices.where("starts_at > ?", Time.current).order(starts_at: :asc) }
+  scope :recent, -> { current_notices.where("starts_at <= ?", Time.current).order(starts_at: :desc) }
   scope :in_window, ->(from, to) { where(starts_at: from..to) }
 
   def self.normalized_body_name(name)
@@ -33,7 +40,16 @@ class Meeting < ApplicationRecord
   def duplicate_identity_key
     return [ :undated, id ] unless starts_at
 
-    [ starts_at, committee_id ? [ :committee, committee_id ] : [ :body, self.class.normalized_body_name(body_name) ] ]
+    [ starts_at, identity_group ]
+  end
+
+  def identity_group
+    committee_id ? [ :committee, committee_id ] : [ :body, self.class.normalized_body_name(body_name) ]
+  end
+
+  def same_city_event?(url, time, group)
+    url.start_with?("https://www.two-rivers.org/") && detail_page_url == url &&
+      starts_at&.to_date == time.to_date && identity_group == group
   end
 
   def cancelled?
@@ -47,9 +63,10 @@ class Meeting < ApplicationRecord
   end
 
   def identity_matches
+    return superseded_by.identity_matches if superseded_by_id
     return self.class.where(id: id) if starts_at.nil?
 
-    candidates = self.class.where(starts_at: starts_at)
+    candidates = self.class.current_notices.where(starts_at: starts_at)
     return candidates.where(committee_id: committee_id) if committee_id
 
     candidates.where(committee_id: nil).select { |meeting| meeting.duplicate_identity_key == duplicate_identity_key }

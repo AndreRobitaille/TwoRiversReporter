@@ -22,7 +22,7 @@ module ResidentContent
         .where("last_activity_at > ?", ACTIVITY_WINDOW.ago).where.not(id: stories.map(&:id))
         .includes(:published_topic_briefing).order(resident_impact_score: :desc, last_activity_at: :desc, id: :desc)
         .limit(WIRE_CARD_COUNT + WIRE_ROW_LIMIT).to_a
-      upcoming = Meeting.where("starts_at > ?", Time.current).where(body_name: COUNCIL_PATTERNS)
+      upcoming = Meeting.not_cancelled.where("starts_at > ?", Time.current).where(body_name: COUNCIL_PATTERNS)
         .includes(:meeting_documents, :meeting_summaries).order(starts_at: :asc, id: :asc).limit(NEXT_UP_LIMIT)
       { top_stories: stories, wire_cards: wire.first(WIRE_CARD_COUNT),
         wire_rows: wire.drop(WIRE_CARD_COUNT), next_up: upcoming.to_a }

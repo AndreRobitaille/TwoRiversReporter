@@ -35,7 +35,7 @@ class AgendaItemTopic < ApplicationRecord
     Topics::UpdateContinuityJob.perform_later(topic_id: topic.id)
 
     # Trigger headline briefing for future meetings
-    if agenda_item.meeting.starts_at&.future?
+    if meeting.starts_at&.future? && !meeting.cancelled? && !meeting.superseded_by_id
       Topics::UpdateTopicBriefingJob.perform_later(
         topic_id: topic.id,
         meeting_id: agenda_item.meeting.id,

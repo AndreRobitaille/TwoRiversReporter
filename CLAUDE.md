@@ -162,9 +162,13 @@ Canonical Roster Websites → `rosters:sync` / `rosters:repair`
 
 Discovery and public deduplication identify a meeting by committee ID and exact
 start timestamp, with normalized body name as the fallback for unresolved groups.
+Discovery can revise the start for the same city detail URL, group and Central
+date. Reviewed superseded notices retain their original rows and point to the
+current meeting. Never consolidate a shared URL across dates.
 Cancellation titles update the existing event and persist `cancelled` status;
 older ordinary listings must not undo it. Existing duplicate URLs resolve to one
 canonical record, favoring cancellation, without deleting their source data.
+Cancellation withdraws dependent briefing predictions in the same transaction.
 See `docs/DEVELOPMENT_PLAN.md` for the identity and cancellation contract.
 
 ### Core Domain Models

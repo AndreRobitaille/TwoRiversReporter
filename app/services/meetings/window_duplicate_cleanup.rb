@@ -35,7 +35,7 @@ module Meetings
     attr_reader :dry_run, :report
 
     def duplicate_groups
-      Meeting.where(starts_at: CLEANUP_WINDOW.ago..CLEANUP_WINDOW.from_now)
+      Meeting.current_notices.where(starts_at: CLEANUP_WINDOW.ago..CLEANUP_WINDOW.from_now)
         .includes(*USEFUL_ASSOCIATIONS)
         .group_by(&:duplicate_identity_key)
         .values

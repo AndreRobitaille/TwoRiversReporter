@@ -1,5 +1,9 @@
 # Application behavior map
 
+The [December 15 meeting notices check](meeting-notices-2026-12-15.md)
+traces revised starts, cancellation and topic publication through discovery,
+the resident pages and the API. It includes local replay and release steps.
+
 The [November 8 bounded source acceptance](council-source-acceptance-2026-11-08.md)
 records retained forum corrections, real recommendation/decision comparisons and
 formal-record channels, with unresolved coverage and spending limits explicit.

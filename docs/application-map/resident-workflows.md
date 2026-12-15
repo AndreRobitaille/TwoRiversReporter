@@ -256,6 +256,10 @@ rendered HTTP responses and did not exercise browser or production behavior.
 
 ## RES-08 — Open a duplicate or cancelled meeting (P0)
 
+- [December 15 verification](meeting-notices-2026-12-15.md) also covers
+  source-backed start revisions, superseded links, archived agenda access,
+  cancellation notices and removal of dependent predictions from RES-01–06,
+  RES-09 and RES-13. The calendar keeps the cancellation visible.
 - **Start / data:** same committee/exact timestamp with alternate URLs/title,
   cancellation evidence and stale recap; separate distinct committee/time control.
 - **Action:** discover/search/open either duplicate URL; later ingestion sees an older listing.

@@ -41,7 +41,7 @@ module Scrapers
     attr_reader :discovered_meeting_ids, :parsed_meeting_ids, :since
 
     def scoped_meetings
-      Meeting.where(id: discovered_meeting_ids).or(Meeting.where(starts_at: since..Time.current)).distinct
+      Meeting.where(id: discovered_meeting_ids).or(Meeting.where(starts_at: since..Time.current)).current_notices.distinct
     end
 
     def repair_documents(meeting, counters)

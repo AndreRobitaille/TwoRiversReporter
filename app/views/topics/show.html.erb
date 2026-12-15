@@ -20,6 +20,17 @@
     <% end %>
   </header>
 
+  <% @cancelled_meetings.each do |meeting| %>
+    <p class="transcript-banner">
+      <span>
+        <strong><%= link_to cancellation_label(meeting), meeting_path(meeting) %></strong>.
+        <% if meeting.meeting_documents.exists?(document_type: "agenda_pdf") %>
+          The original agenda shows what was planned.
+        <% end %>
+      </span>
+    </p>
+  <% end %>
+
   <% if @generated_image&.file&.attached? %>
     <figure class="topic-feature-image">
       <% dimensions = generated_image_dimensions(size: :feature) %>
@@ -94,7 +105,7 @@
         <% end %>
       </ul>
     </section>
-  <% elsif @typical_committee.present? %>
+  <% elsif @typical_committee.present? && @cancelled_meetings.empty? %>
     <section class="topic-article-section topic-article-section--upcoming">
       <div class="home-section-header">
         <%= render "shared/atom_marker" %>

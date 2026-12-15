@@ -87,12 +87,14 @@ module Topics
     def build_briefing_context(topic, meeting, retrieval_service = nil)
       prior_summaries = topic.topic_summaries
         .joins(:meeting)
+        .merge(Meeting.not_cancelled)
         .where(meetings: { id: TopicAppearance.joins(:agenda_item).merge(AgendaItem.substantive).where(topic_id: topic.id).select(:meeting_id) })
         .order("meetings.starts_at ASC", :id)
         .includes(:meeting).to_a.select { |summary| GenerationEvidence.summary_current?(summary) }
 
       recent_meeting_ids = topic.topic_appearances
         .joins(agenda_item: :meeting)
+        .merge(Meeting.not_cancelled)
         .merge(AgendaItem.substantive)
         .group(:meeting_id)
         .maximum("meetings.starts_at")
@@ -154,6 +156,7 @@ module Topics
     def build_upcoming_context(topic)
       upcoming_meeting_ids = topic.topic_appearances
         .joins(agenda_item: :meeting)
+        .merge(Meeting.not_cancelled)
         .merge(AgendaItem.substantive)
         .where(meetings: { starts_at: Time.current.. })
         .group(:meeting_id)
@@ -178,10 +181,12 @@ module Topics
     end
 
     def context_meeting_for(topic, meeting)
+      return if meeting.cancelled? || meeting.superseded_by_id
       return meeting if topic_has_substantive_item_for_meeting?(topic, meeting)
 
       TopicAppearance
         .joins(:agenda_item, :meeting)
+        .merge(Meeting.not_cancelled)
         .merge(AgendaItem.substantive)
         .where(topic_id: topic.id)
         .order("meetings.starts_at DESC", "meetings.id DESC")
