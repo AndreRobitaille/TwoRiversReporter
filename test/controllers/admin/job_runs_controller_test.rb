@@ -75,6 +75,47 @@ class Admin::JobRunsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/Topic Image/i, flash[:notice])
   end
 
+  test "a topic briefing rerun skips the canceled meeting and uses the latest substantive meeting once" do
+    earlier = Meeting.create!(starts_at: @meeting.starts_at - 1.week, detail_page_url: "https://example.com/earlier")
+    canceled = Meeting.create!(starts_at: @meeting.starts_at + 1.week, status: "cancelled", detail_page_url: "https://example.com/canceled")
+    earlier.agenda_items.create!(title: "Initial proposal", order_index: 1).topics << @topic
+    @meeting.agenda_items.create!(title: "Interim appointment", order_index: 1).topics << @topic
+    @meeting.agenda_items.create!(title: "Next steps", order_index: 2).topics << @topic
+    canceled.agenda_items.create!(title: "Proposed interview", order_index: 1).topics << @topic
+
+    assert_enqueued_jobs 1, only: Topics::GenerateTopicBriefingJob do
+      assert_enqueued_with(job: Topics::GenerateTopicBriefingJob, args: [ { topic_id: @topic.id, meeting_id: @meeting.id } ]) do
+        post admin_job_runs_url, params: { job_type: "generate_topic_briefing", topic_ids: [ @topic.id ] }
+      end
+    end
+    assert_redirected_to admin_job_runs_url
+  end
+
+  test "briefing counts and enqueues omit topics with no eligible meeting" do
+    other = Topic.create!(name: "Another project", status: "approved")
+    @meeting.agenda_items.create!(title: "Work plan", order_index: 1).topics << other
+    @meeting.agenda_items.create!(title: "Reports", kind: "section", order_index: 2).topics << @topic
+    canceled = Meeting.create!(body_name: "Council - CANCELED", starts_at: @meeting.starts_at + 1.day,
+      detail_page_url: "https://example.com/canceled")
+    canceled.agenda_items.create!(title: "Proposed interview", order_index: 1).topics << @topic
+    selection = { job_type: "generate_topic_briefing", topic_ids: [ @topic.id, other.id ] }
+
+    get count_admin_job_runs_url, params: selection, as: :json
+    assert_equal 1, response.parsed_body.fetch("count")
+    assert_enqueued_jobs 1, only: Topics::GenerateTopicBriefingJob do
+      post admin_job_runs_url, params: selection
+    end
+    assert_enqueued_with(job: Topics::GenerateTopicBriefingJob, args: [ { topic_id: other.id, meeting_id: @meeting.id } ])
+    follow_redirect!
+    assert_select "[role=status]", text: /Enqueued 1 Topic Briefing/
+
+    assert_no_enqueued_jobs only: Topics::GenerateTopicBriefingJob do
+      post admin_job_runs_url, params: selection.merge(topic_ids: [ @topic.id ])
+    end
+    follow_redirect!
+    assert_select "[role=alert]", text: /No topic briefings queued/
+  end
+
   test "count returns target count for meeting-scoped jobs" do
     get count_admin_job_runs_url, params: {
       job_type: "extract_topics",

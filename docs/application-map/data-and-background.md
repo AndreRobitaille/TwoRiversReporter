@@ -268,6 +268,8 @@ transport, including replay and the refusal of canceled or future later meetings
 - [Cancellation withdrawal](../../app/services/topics/withdraw_cancelled_briefings.rb)
   removes dependent briefings from publication under the topic locks.
   Delayed briefing jobs recheck the meeting and current inputs before saving.
+  A [new admin rerun](meeting-notices-2026-12-15.md#december-18-briefing-reruns)
+  can use an earlier eligible meeting without reviving the withdrawn prediction.
 - **Start / data:** exact/alias/novel concern, multiple agenda appearances and
   bodies, historical/future evidence, protected human overrides and blocklists.
 - **Trigger:** topic extraction/reanalysis, triage, continuity, briefing/description

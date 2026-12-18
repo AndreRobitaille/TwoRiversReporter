@@ -4,6 +4,17 @@ module Topics
 
     RAW_CONTEXT_MEETING_LIMIT = 3
 
+    # Pick a fresh trigger for an explicit rerun. A job already in flight must
+    # still stop if its own meeting is canceled or superseded.
+    def self.rerun_targets(topics)
+      topics.approved.joins(agenda_items: :meeting)
+        .merge(AgendaItem.substantive)
+        .merge(Meeting.not_cancelled)
+        .select("DISTINCT ON (topics.id) topics.id, meetings.id AS meeting_id")
+        .order("topics.id, meetings.starts_at DESC NULLS LAST, meetings.id DESC")
+        .map { |topic| { topic_id: topic.id, meeting_id: topic.meeting_id } }
+    end
+
     def perform(topic_id:, meeting_id:)
       topic = Topic.find(topic_id)
       meeting = Meeting.find(meeting_id)

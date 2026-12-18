@@ -318,8 +318,9 @@ assertions below are candidate acceptance criteria based on the user's brief.
 
 ## ADM-16 — Preview targets and enqueue a supported job (P1)
 
-- **Start / data:** allowed job type; meeting date/body filters, topic IDs or no-target
-  job; topic briefing needs a latest linked meeting.
+- **Start / data:** allowed job type, meeting date/body filters, topic IDs or a
+  job without targets. A briefing rerun needs an approved topic linked to a
+  substantive item on a current, uncanceled meeting.
 - **Action:** Run a Job → choose type/targets → preview count → enqueue.
 - **Required state / visible outcome:** intended type/targets queued once per
   applicable target, with clear confirmation; unknown type is rejected. Count and
@@ -332,6 +333,10 @@ assertions below are candidate acceptance criteria based on the user's brief.
 - **Observed:** [JobRunsController](../../app/controllers/admin/job_runs_controller.rb)
   allowlist: topics/votes/members/meeting recap/images, topic briefing/description/
   images, triage and full scrape. No arbitrary class/command entry.
+- The count endpoint and submission share the [briefing target query](../../app/jobs/topics/generate_topic_briefing_job.rb).
+  Each eligible topic gets its most recent eligible meeting once. The console
+  reports the queued count or explains why no briefing could be queued.
+  See [cancellation recovery checks](meeting-notices-2026-12-15.md#december-18-briefing-reruns).
 
 ## ADM-17 — Inspect failures, retry or clear queue history (P1)
 

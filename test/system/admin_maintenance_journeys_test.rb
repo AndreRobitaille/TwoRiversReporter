@@ -1,11 +1,58 @@
 require "application_system_test_case"
+require "minitest/mock"
 
 class AdminMaintenanceJourneysTest < ApplicationSystemTestCase
+  include ActiveJob::TestHelper
+
   setup do
     @admin = User.create!(email_address: "browser-maintenance-admin@example.com", status: "active", admin: true)
     @admin.passkey_credentials.create!(external_id: "maintenance-eligibility", public_key: "fixture", sign_count: 0)
     sign_in_by_email(@admin)
     click_link "Admin", exact: true
+  end
+
+  test "rerunning a withdrawn topic briefing restores the story and preserves the cancellation" do
+    seed_prompt_templates
+    topic = Topic.create!(name: "interim manager", status: "approved")
+    previous = Meeting.create!(body_name: "City Council", starts_at: 8.days.ago, detail_page_url: "https://example.test/previous")
+    item = previous.agenda_items.create!(title: "Search timetable", order_index: 1)
+    item.topics << topic
+    previous.motions.create!(agenda_item: item, description: "Approve the search timetable", outcome: "passed")
+    canceled = Meeting.create!(body_name: "City Council", starts_at: 1.day.ago, detail_page_url: "https://example.test/special")
+    canceled.agenda_items.create!(title: "Candidate interview", order_index: 1).topics << topic
+    briefing = topic.create_topic_briefing!(headline: "Interview tonight", generation_tier: "full", triggering_meeting: canceled)
+    canceled.update!(status: "cancelled")
+    Meetings::ReconcileNotices.call(cancelled_id: canceled.id, dry_run: false)
+    assert_predicate briefing.reload, :evidence_withdrawn_at?
+
+    within("#admin-sidebar") { click_link "Run a Job" }
+    find(".job-type-card", text: "Topic Briefing").click
+    find("select[name='topic_ids[]'] option", text: topic.name).select_option
+    click_button "Enqueue Jobs"
+    assert_selector "[role=status]", text: "Enqueued 1 Topic Briefing job."
+    assert_enqueued_with(job: Topics::GenerateTopicBriefingJob, args: [ { topic_id: topic.id, meeting_id: previous.id } ])
+
+    story = "Council approved a search timetable."
+    watch = "Watch for a new interview date."
+    replies = [
+      { headline: "Search timetable approved", editorial_analysis: { current_state: story, what_to_watch: watch } },
+      { editorial_content: story }
+    ]
+    client = Object.new
+    client.define_singleton_method(:embeddings) { |parameters:| { "data" => [ { "embedding" => [ 1.0 ] } ] } }
+    client.define_singleton_method(:chat) { |parameters:| { "choices" => [ { "message" => { "content" => replies.shift.to_json } } ] } }
+    OpenAI::Client.stub(:new, client) { perform_enqueued_jobs(only: Topics::GenerateTopicBriefingJob) }
+
+    input = JSON.parse(PromptRun.find_by!(source: topic, prompt_template_key: "analyze_topic_briefing").placeholder_values.fetch("context"))
+    assert_equal [ item.id ], input.fetch("recent_raw_context").pluck("id")
+    assert_equal previous.id, briefing.reload.triggering_meeting_id
+    assert_nil briefing.evidence_withdrawn_at
+    visit topic_path(topic)
+    assert_selector ".topic-story-body", text: story
+    assert_selector ".topic-watch-quote", text: watch
+    assert_selector ".topic-decision-desc", text: "Approve the search timetable"
+    assert_selector ".transcript-banner a[href='#{meeting_path(canceled)}']", text: /canceled/i
+    assert_no_text "Interview tonight"
   end
 
   test "topic inbox reaches the live canonical repair and reloads the same topic identity" do
