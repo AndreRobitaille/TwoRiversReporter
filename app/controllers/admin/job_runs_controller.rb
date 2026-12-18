@@ -7,7 +7,7 @@ class Admin::JobRunsController < Admin::BaseController
     "summarize_meeting" => { job: SummarizeMeetingJob, scope: :meeting, name: "Summarize Meeting" },
     "generate_meeting_image" => { job: GeneratedImages::GenerateForMeetingJob, scope: :meeting, name: "Meeting Image" },
     # Topic-scoped
-    "generate_topic_briefing" => { job: Topics::GenerateTopicBriefingJob, scope: :topic, name: "Topic Briefing" },
+    "generate_topic_briefing" => { job: Topics::GenerateTopicBriefingJob, scope: :topic_briefing, name: "Topic Briefing" },
     "generate_description" => { job: Topics::GenerateDescriptionJob, scope: :topic, name: "Topic Description" },
     "generate_topic_image" => { job: GeneratedImages::GenerateForTopicJob, scope: :topic, name: "Topic Image" },
     # No-target
@@ -30,10 +30,14 @@ class Admin::JobRunsController < Admin::BaseController
     end
 
     targets = resolve_targets(config, params)
+    if config[:scope] == :topic_briefing && targets.empty?
+      redirect_to admin_job_runs_path, alert: "No topic briefings queued. The selected topics have no eligible meeting with a linked agenda item."
+      return
+    end
     enqueue_jobs(config, targets)
 
-    count_text = targets ? "#{targets.size} #{config[:name]}" : "1 #{config[:name]}"
-    redirect_to admin_job_runs_path, notice: "Enqueued #{count_text} job(s)."
+    count = targets&.size || 1
+    redirect_to admin_job_runs_path, notice: "Enqueued #{count} #{config[:name]} #{'job'.pluralize(count)}."
   end
 
   def count
@@ -53,12 +57,9 @@ class Admin::JobRunsController < Admin::BaseController
       scope = scope.where(starts_at: params[:date_from]..params[:date_to]) if params[:date_from].present? && params[:date_to].present?
       scope = scope.where(committee_id: params[:committee_id]) if params[:committee_id].present?
       scope.to_a
-    when :topic
-      if params[:topic_ids].present?
-        Topic.where(id: params[:topic_ids]).to_a
-      else
-        Topic.approved.to_a
-      end
+    when :topic, :topic_briefing
+      topics = params[:topic_ids].present? ? Topic.where(id: params[:topic_ids]) : Topic.approved
+      config[:scope] == :topic_briefing ? config[:job].rerun_targets(topics) : topics.to_a
     when :none
       nil
     end
@@ -68,13 +69,10 @@ class Admin::JobRunsController < Admin::BaseController
     case config[:scope]
     when :meeting
       targets.each { |meeting| config[:job].perform_later(meeting.id) }
+    when :topic_briefing
+      targets.each { |target| config[:job].perform_later(**target) }
     when :topic
-      if config[:job] == Topics::GenerateTopicBriefingJob
-        targets.each do |topic|
-          latest_meeting_id = Meeting.where(id: topic.agenda_items.select(:meeting_id)).order(starts_at: :desc).pick(:id)
-          config[:job].perform_later(topic_id: topic.id, meeting_id: latest_meeting_id) if latest_meeting_id
-        end
-      elsif config[:job] == GeneratedImages::GenerateForTopicJob
+      if config[:job] == GeneratedImages::GenerateForTopicJob
         targets.each { |topic| config[:job].perform_later(topic.id, force: true) }
       else
         targets.each { |topic| config[:job].perform_later(topic.id) }

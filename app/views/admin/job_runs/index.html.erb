@@ -9,6 +9,9 @@
   <p class="adm-page-header__meta">Select a job type and targets, then enqueue.</p>
 </div>
 
+<%= tag.p(notice, class: "flash flash--success", role: "status") if notice %>
+<%= tag.p(alert, class: "flash flash--danger", role: "alert") if alert %>
+
 <%= form_with url: admin_job_runs_path, method: :post, local: true, data: { controller: "job-run" } do |form| %>
   <div class="card mb-6">
     <div class="card-body">

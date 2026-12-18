@@ -76,3 +76,33 @@ bin/rubocop
 - The [new tests](../../test/integration/meeting_notice_reconciliation_test.rb) passed in isolation before and after seven separate faults. Removing revised-time matching created a new ID, bypassing the URL check allowed an unrelated replacement, ignoring retired starts changed the timestamp, skipping withdrawal left the publication active, removing the API guard returned one upcoming appearance, bypassing the archive returned the dead external link and removing the gate exposed the archived URL. Each selected test failed its intended assertion with no errors.
 - Local Rails runner checks exercised `Scrapers::DiscoverMeetingsJob.perform_now("nightly")` twice with the real city listing and `ParseMeetingPageJob.perform_now` for all three IDs. Downstream queues were captured with the test adapter and the enclosing transaction rolled back. Each pass selected the same 59 IDs, including #548 and #549, queued downloads only for 1713/1714 among the targets, and produced no meeting, targeted document, audit, briefing or prompt changes. Future city edits, third-party downloads and AI delivery were not simulated as successes.
 - Open-mode HTTP and headless Chrome at 390 and 1280 pixels checked the index, #543 redirect, #549 and agenda, #548 cancellation, #1037 and topic search. HTTP also checked home, metadata, Council, meeting search, sitemap, both development boards and the December archive after the meeting time. A synthetic local bearer exercised the date list, canonical ID, documents, canceled detail, topic, appearances, search, home and Council. The list returned #318, #548 and #549. #1037 retained 56 appearances across 43 meetings and three decisions, with zero upcoming appearances. No stale Dec. 15 prediction remained in the checked responses.
+
+## December 18 briefing reruns
+
+ADM-16 → BG-04 → RES-04. The production log showed a manual rerun for topic
+#1037 with canceled meeting #548. The job stopped before generation. A new
+admin request now chooses the latest eligible meeting. A delayed job whose
+own meeting was canceled still stops.
+
+Local changes on `9a1826026c4bf7e361c763220e90da5af2b9feb8`, Ruby 4.0.10,
+Rails 8.1.4.1, PostgreSQL 18.7 and Chromium/ChromeDriver 159.
+
+```sh
+PARALLEL_WORKERS=1 bin/rails test test/controllers/admin/job_runs_controller_test.rb test/jobs/topics/generate_topic_briefing_job_test.rb test/jobs/topics/update_topic_briefing_job_test.rb test/integration/meeting_notice_reconciliation_test.rb test/integration/council_briefing_withdrawal_test.rb test/controllers/topics_controller_test.rb test/models/meeting_test.rb
+CHROME_BIN=/usr/bin/chromium PARALLEL_WORKERS=1 bin/rails test test/system/admin_maintenance_journeys_test.rb test/system/council_briefing_withdrawal_journey_test.rb
+RUBOCOP_CACHE_ROOT="$PWD/tmp/cache/rubocop" bin/rubocop
+```
+
+- 105 application tests with 683 assertions and 5 browser tests with 131
+  assertions passed without skips. RuboCop found no offenses in 1,031 files.
+  In an isolated test copy, replacing `Meeting.not_cancelled` with
+  `Meeting.current_notices` broke both [controller checks](../../test/controllers/admin/job_runs_controller_test.rb)
+  and the [browser rerun](../../test/system/admin_maintenance_journeys_test.rb)
+  on the count or meeting ID. All three passed before and after the fault.
+- On the scrubbed snapshot, a local Rails runner submitted the admin form for
+  #1037 and executed the queued job for #545. The input contained 10 previous
+  analyses, five recent items and no upcoming meetings. Neither #548 agenda
+  item entered those five. Replaying saved responses with simulated embeddings
+  restored Story, Watch and 12 timeline entries on a fresh request. The three
+  decisions and cancellation notice remained. The transaction rolled back.
+  No paid generation, production repair or deployment was performed.
