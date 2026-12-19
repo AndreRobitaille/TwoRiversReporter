@@ -97,7 +97,7 @@ class Topic < ApplicationRecord
 
   scope :similar_to, ->(query, threshold = 0.7) {
     where("similarity(name, ?) > ?", query, threshold)
-      .order(Arel.sql("similarity(name, '#{ActiveRecord::Base.sanitize_sql(query)}') DESC"))
+      .order(Arel.sql("similarity(name, ?) DESC", query))
   }
 
   before_validation :maintain_derived_fields

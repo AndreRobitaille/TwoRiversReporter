@@ -5,6 +5,23 @@ class TopicTest < ActiveSupport::TestCase
     Topic.destroy_all
   end
 
+  test "similar names sort by closest match with the original quoted search term bound twice" do
+    partial = Topic.create!(name: "River Edge Improvements")
+    closest = Topic.create!(name: "River Edge")
+    Topic.create!(name: "Parks")
+    query = "River's Edge"
+    calls = []
+    capture = ->(*args) do
+      event = args.last
+      calls << event if event[:sql].include?("similarity(name,")
+    end
+
+    ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+      assert_equal [ closest.id, partial.id ], Topic.similar_to(query, 0.2).ids
+    end
+    assert_equal 2, calls.sole[:type_casted_binds].count(query)
+  end
+
   test "normalizes name on create" do
     topic = Topic.create!(name: "  Foo Bar!  ")
     assert_equal "foo bar", topic.name
