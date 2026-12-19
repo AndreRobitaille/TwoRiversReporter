@@ -2,8 +2,8 @@
 <% content_for(:description) { "The civic issues in Two Rivers, WI tracked across every city meeting they've appeared at — from first mention through every vote and deferral." } %>
 
 <div class="topics-header">
-  <h1 class="page-title">Topics</h1>
-  <p class="topics-tagline">What the city is working on</p>
+  <h1 class="page-title"><%= @search_query ? "Search results" : "Topics" %></h1>
+  <% unless @search_query %><p class="topics-tagline">What the city is working on</p><% end %>
 </div>
 
 <div class="topics-content">
@@ -16,8 +16,9 @@
         <circle cx="6.5" cy="6.5" r="5.5"/><line x1="10.5" y1="10.5" x2="15" y2="15"/>
       </svg>
       <%= form.text_field :q,
-          value: params[:q],
-          placeholder: "Search topics by name or keyword...",
+          value: @search_query,
+          aria: { label: "Search topics and meetings" },
+          placeholder: "Search topics and meetings",
           class: "form-input topics-search-input" %>
     </div>
     <%= form.submit "Search", class: "btn btn--primary" %>
@@ -30,13 +31,12 @@
 <% if @search_query %>
   <%# === SEARCH RESULTS === %>
   <section class="topics-section">
-    <div class="home-section-header">
-      <%= render "shared/atom_marker", size: 20 %>
-      <h2 class="section-label">Results</h2>
-      <span class="section-line"></span>
-    </div>
-
     <% if @search_results.any? %>
+      <div class="home-section-header">
+        <%= render "shared/atom_marker", size: 20 %>
+        <h2 class="section-label">Topics</h2>
+        <span class="section-line"></span>
+      </div>
       <div class="topics-list" id="all-topics-cards">
         <% (gated_for_visitor? ? @search_results.first(2) : @search_results).each do |topic| %>
           <%= render "topics/topic_card", topic: topic, highlight_signals: {} %>
@@ -49,13 +49,19 @@
           <%= link_to "Show more results", topics_path(q: params[:q], page: @pagy.next), class: "btn btn--secondary" %>
         </div>
       <% end %>
+    <% elsif @matching_meetings.present? %>
+      <p class="topics-search-redirect">No matching topics. See meeting records below.</p>
     <% else %>
       <div class="topics-search-empty">
-        <p>No topics found for "<strong><%= params[:q] %></strong>"</p>
-        <p class="topics-search-hint">Try a different spelling or a broader keyword.</p>
+        <p>No topics found for “<strong><%= @search_query %></strong>”</p>
+        <p class="topics-search-hint">Try a different spelling, a meeting name or an item number.</p>
       </div>
     <% end %>
   </section>
+
+  <% if @matching_meetings.present? %>
+    <%= render "topics/meeting_matches" %>
+  <% end %>
 
 <% elsif @hero_topics.present? || @topics.present? %>
 
