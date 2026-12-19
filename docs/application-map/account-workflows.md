@@ -260,6 +260,11 @@ establish that these outcomes actually occur in a browser.
 
 ## AUTH-13 — Issue and save a personal API key (P0)
 
+[December 19 browser evidence](meeting-records-and-search-2026-12-19.md)
+connects AUTH-13 and AUTH-14 to a cookie-free RES-13 read. Chromium grants
+clipboard permission to the local test origin. The browser runs the shipped
+Copy control, the confirmation and the later metadata-only visit.
+
 - **Start / data:** active member browser session with fresh identity proof and
   accepted strict context; name and expiry (30/90/180 days).
 - **Action:** Account → API keys → Create → submit → Copy → Done.

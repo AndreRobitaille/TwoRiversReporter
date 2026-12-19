@@ -340,6 +340,10 @@ assertions below are candidate acceptance criteria based on the user's brief.
 
 ## ADM-17 — Inspect failures, retry or clear queue history (P1)
 
+The [city listing failure check](meeting-records-and-search-2026-12-19.md)
+exercises the discovery worker, the persisted failure and its Retry control
+in the signed-in dashboard. The check stops before retrying any work.
+
 - **Start / data:** ready/scheduled/claimed/failed/completed jobs, stale/live workers;
   a failed idempotent job with known expected downstream outcome.
 - **Action:** Queue & Failures → inspect error → retry one/all, discard one, or
