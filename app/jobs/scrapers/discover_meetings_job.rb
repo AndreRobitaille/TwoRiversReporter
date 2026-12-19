@@ -2,6 +2,8 @@ module Scrapers
   class DiscoverMeetingsJob < ApplicationJob
     queue_as :default
 
+    class UnrecognizedListing < RuntimeError; end
+
     MEETINGS_URL = "https://www.two-rivers.org/meetings"
 
     DEFAULT_LOOKBACK = 90.days
@@ -49,8 +51,9 @@ module Scrapers
 
     def parse_page(page, since, enqueue_parse_jobs: true)
       rows = page.search("table.views-table tbody tr")
-      meeting_ids = []
+      return [ false, [] ] if rows.empty? && page.at(".view-id-calendar .view-empty")
 
+      meeting_ids = []
       rows.each do |row|
         result = process_row(row, since, enqueue_parse_jobs: enqueue_parse_jobs)
         if result == :stop
@@ -58,6 +61,12 @@ module Scrapers
         end
 
         meeting_ids << result if result.is_a?(Integer)
+      end
+
+      # IDs include unchanged meetings. A date cutoff exits above, so
+      # neither a quiet day nor a valid stop becomes a queue failure.
+      if meeting_ids.empty?
+        raise UnrecognizedListing, "No meeting recognized in #{rows.size} rows at #{MEETINGS_URL}. Check the city listing for date, title and detail link."
       end
 
       [ true, meeting_ids ]
@@ -73,13 +82,12 @@ module Scrapers
 
       # Title column contains the Body Name (e.g. "City Council Meeting")
       # We might want to clean this up later (remove "Meeting"), but for now keep it raw
-      title_text = row.at(".views-field-title").text.strip
+      title_text = row.at(".views-field-title")&.text&.strip
+      return if title_text.blank?
 
       # View Details Link
-      details_link = row.at(".views-field-view-node a")
-      return unless details_link
-
-      detail_url = details_link["href"]
+      detail_url = row.at(".views-field-view-node a")&.[]("href")&.strip
+      return if detail_url.blank?
       # Ensure absolute URL
       detail_url = "https://www.two-rivers.org#{detail_url}" unless detail_url.start_with?("http")
       # /bc-coa/ listings are titled "Committee On Agenda" on the city site.

@@ -10,8 +10,8 @@ module ResidentContent
       canonical(records)
     end
 
-    def self.search(query)
-      matches = Meeting.search_multi(query).except(:includes).to_a
+    def self.search(query, &block)
+      matches = Meeting.search_multi(query, public_topics_only: true, agenda_titles: true, &block).except(:includes).to_a
       return Meeting.none if matches.empty?
 
       # A cancellation or a more complete listing may not contain the search
@@ -20,7 +20,7 @@ module ResidentContent
       keys = matches.map(&:duplicate_identity_key).to_set
       candidates = Meeting.where(starts_at: matches.map(&:starts_at).uniq)
       ids = catalog(candidates).filter_map { |meeting| meeting.id if keys.include?(meeting.duplicate_identity_key) }
-      Meeting.where(id: ids).order(starts_at: :desc)
+      Meeting.where(id: ids).order(starts_at: :desc, id: :desc)
     end
 
     def self.canonical(meetings)

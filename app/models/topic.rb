@@ -95,9 +95,20 @@ class Topic < ApplicationRecord
       .order(:name)
   end
 
+  # Rank issue names and their aliases ahead of a passing mention in a
+  # description or briefing. Keep one row per topic before pagination.
+  def self.name_match_order(query)
+    term = "%#{sanitize_sql_like(normalize_name(query).to_s)}%"
+    Arel.sql(<<~SQL.squish, term, term, term)
+      CASE WHEN LOWER(topics.name) LIKE ? OR LOWER(topics.canonical_name) LIKE ?
+        OR EXISTS (SELECT 1 FROM topic_aliases WHERE topic_id = topics.id AND LOWER(name) LIKE ?)
+      THEN 0 ELSE 1 END
+    SQL
+  end
+
   scope :similar_to, ->(query, threshold = 0.7) {
     where("similarity(name, ?) > ?", query, threshold)
-      .order(Arel.sql("similarity(name, '#{ActiveRecord::Base.sanitize_sql(query)}') DESC"))
+      .order(Arel.sql("similarity(name, ?) DESC", query))
   }
 
   before_validation :maintain_derived_fields

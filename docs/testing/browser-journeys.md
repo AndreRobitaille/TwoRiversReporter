@@ -3,8 +3,9 @@
 The small Rails system suite uses Capybara, Selenium and headless Chrome with
 real JavaScript/Turbo, CSRF protection, forms, HTTP requests and browser cookies.
 It runs separately from the application suite: `bin/rails test` deliberately
-excludes system tests. Both local `bin/ci` and GitHub CI invoke
-`bin/rails test:system` explicitly; browser failures fail the CI job.
+excludes system tests. Local `bin/ci` invokes
+`bin/rails test:system`. GitHub CI adds `--verbose` so the log identifies
+each journey. Browser failures fail the CI job.
 
 ## Run locally
 
@@ -62,6 +63,16 @@ mode. These destination checks preserve current navigation. The owner-approved
 anonymous source-link, roster and teaser rules are recorded in the
 [reviewed contracts](../application-map/behavior-contracts.md); their dedicated
 verification is described in [source access coverage](source-access.md).
+
+`ApiKeyJourneysTest` signs in by captured email, issues a synthetic key and
+uses the actual Copy button. Chrome DevTools grants clipboard permissions for
+the test origin. The test reads the clipboard, clears it and resets permissions
+in cleanup. A separate HTTP client reads a known topic without browser cookies.
+The owner confirms revocation, reloads the metadata and loses bearer access.
+A second owner's key still works. Failure screenshots are disabled in this
+journey to avoid retaining the reveal. See the
+[December 19 checks](../application-map/meeting-records-and-search-2026-12-19.md) for commands,
+simulation limits and defect checks.
 
 Only the final email transport is captured. Token creation, recipient/URL
 construction, GET/POST consumption, database persistence and session access stay

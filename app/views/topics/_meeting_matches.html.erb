@@ -1,0 +1,34 @@
+<section class="topics-section">
+  <div class="home-section-header">
+    <%= render "shared/atom_marker", size: 20 %>
+    <h2 class="section-label">Meetings and records</h2>
+    <span class="section-line"></span>
+  </div>
+  <% @matching_meetings.each do |meeting| %>
+    <% sources = @meeting_sources.fetch(meeting.id, []) %>
+    <% item, topics = meeting_search_context(meeting, @search_query, sources, @allowed_topic_ids) %>
+    <article class="search-meeting-result">
+      <p class="search-source"><%= meeting_search_sources(sources) %></p>
+      <h3>
+        <%= link_to meeting_path(meeting) do %>
+          <%= meeting.cancelled? ? cancellation_label(meeting) : clean_meeting_display(meeting.body_name) %>
+          <% unless meeting.cancelled? %>
+            · <time datetime="<%= meeting.starts_at.iso8601 %>"><%= meeting.starts_at.strftime("%b %-d, %Y") %></time>
+          <% end %>
+        <% end %>
+      </h3>
+      <% if item %><p><%= item.title %></p><% end %>
+      <% if topics.any? %>
+        <p class="search-meeting-topics">
+          <span><%= item ? "Related topics" : "Topics at this meeting" %></span>
+          <%= safe_join(topics.map { |topic| link_to topic.name, topic_path(topic) }, ", ") %>
+        </p>
+      <% end %>
+    </article>
+  <% end %>
+  <% if @more_meetings %>
+    <div class="topics-show-more">
+      <%= link_to "See all matching meetings", meetings_path(q: @search_query), class: "btn btn--secondary" %>
+    </div>
+  <% end %>
+</section>

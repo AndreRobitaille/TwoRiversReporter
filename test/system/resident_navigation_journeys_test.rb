@@ -11,6 +11,47 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
     AgendaItemTopic.create!(agenda_item: item, topic: @topic)
   end
 
+  test "mobile search follows the matched agenda record and a separate legacy vote to the correct member" do
+    @meeting.update!(starts_at: 2.days.ago)
+    @meeting.agenda_items.first.update!(title: "26-191 Water improvement proposal")
+    section = @meeting.agenda_items.create!(title: "New business", kind: "section")
+    member = Member.create!(name: "Jesse Waterfront")
+    motion = @meeting.motions.create!(agenda_item: section, description: "Support a drainage grant application", outcome: "passed")
+    motion.votes.create!(member: member, value: "no")
+    @meeting.meeting_summaries.create!(summary_type: "minutes_recap", generation_data: {
+      "headline" => "Drainage work considered", "item_details" => [ { "agenda_item_title" => "Second grant" } ]
+    })
+    page.driver.browser.manage.window.resize_to(390, 844)
+    visit root_path
+    find("a[aria-label='Search topics and meetings']").click
+    fill_in "q", with: "26-191"
+    click_button "Search", exact: true
+    assert_text "See meeting records below."
+    assert_no_selector ".topics-card"
+    within ".search-meeting-result" do
+      assert_text "26-191 Water improvement proposal"
+      assert_selector "a[href='#{topic_path(@topic)}']"
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+      find("a[href='#{meeting_path(@meeting)}']").click
+    end
+    assert_current_path meeting_path(@meeting)
+    within ".meeting-recorded-votes" do
+      assert_text motion.description
+      assert_selector ".meeting-vote-row--no", text: member.name
+      click_link member.name
+    end
+    assert_current_path member_path(member)
+    assert_selector "h1", text: /Jesse Waterfront/i
+    page.go_back
+    assert_current_path meeting_path(@meeting)
+    page.go_back
+    assert_selector ".search-meeting-result"
+    click_link "Clear"
+    assert_current_path topics_path
+    assert_field "q", with: ""
+    assert_no_selector ".search-meeting-result"
+  end
+
   test "anonymous resident follows homepage topic and meeting links in open mode" do
     assert_resident_navigation
   end
@@ -182,6 +223,9 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
 
     visit meeting_path(@meeting)
     page.driver.browser.manage.window.resize_to(390, 844)
+    assert_selector ".meeting-vote-breakdown[open] .meeting-vote-member", text: member.name
+    find(".meeting-vote-breakdown summary").click
+    assert_no_selector ".meeting-vote-member"
     find(".meeting-vote-breakdown summary").click
     within ".meeting-vote-list" do
       click_link member.name
@@ -197,7 +241,6 @@ class ResidentNavigationJourneysTest < ApplicationSystemTestCase
     find(".member-topic-votes a[href='#{meeting_path(@meeting)}']").click
     assert_current_path meeting_path(@meeting)
     page.refresh
-    find(".meeting-vote-breakdown summary").click
     assert_selector ".meeting-vote-list a[href='#{member_path(member)}']", text: member.name
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     page.execute_script("document.querySelector('.meeting-vote-breakdown').scrollIntoView({block: 'center'})")

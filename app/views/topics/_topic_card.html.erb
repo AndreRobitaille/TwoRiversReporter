@@ -11,6 +11,9 @@
           alt: "Illustration for #{topic.name}", css_class: "topics-card-image" %>
       </div>
     <% end %>
+    <% if @search_query %>
+      <span class="search-source"><%= topic_search_source(topic, @search_query) %></span>
+    <% end %>
     <div class="topics-card-top">
       <h3 class="topics-card-name"><%= topic.name %></h3>
     </div>

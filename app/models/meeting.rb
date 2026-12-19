@@ -161,35 +161,31 @@ class Meeting < ApplicationRecord
   alias_method :mark_processing_state!, :set_processing_marker!
   alias_method :clear_processing_state!, :clear_processing_marker!
 
-  def self.search_multi(query, public_topics_only: false)
+  def self.search_multi(query, public_topics_only: false, agenda_titles: false)
     return none if query.blank?
 
     terms = query.strip.downcase
+    pattern = "%#{sanitize_sql_like(terms)}%"
+    sources = Hash.new { |hash, id| hash[id] = [] }
+    where("LOWER(body_name) LIKE ?", pattern).ids.each { |id| sources[id] << :body }
+    parse_date_filter(terms)&.ids&.each { |id| sources[id] << :date }
 
-    # 1. Date detection — extract month/year from query
-    date_scope = parse_date_filter(terms)
+    topics = joins(agenda_items: :topics).where("LOWER(topics.name) LIKE ?", pattern)
+    topics = topics.merge(Topic.publicly_visible) if public_topics_only
+    topics.distinct.ids.each { |id| sources[id] << :topic }
 
-    # 2. Body name match
-    body_matches = where("LOWER(body_name) LIKE ?", "%#{sanitize_sql_like(terms)}%")
+    if agenda_titles
+      AgendaItem.substantive.where("LOWER(title) LIKE ?", pattern).distinct.pluck(:meeting_id).each do |id|
+        sources[id] << :agenda_item
+      end
+    end
 
-    # 3. Topic name match
-    topic_matches = joins(agenda_items: :topics)
-      .where("LOWER(topics.name) LIKE ?", "%#{sanitize_sql_like(terms)}%")
-      .distinct
-    topic_matches = topic_matches.merge(Topic.publicly_visible) if public_topics_only
+    MeetingDocument.search(query).distinct.pluck(:meeting_id, :document_type).each do |id, type|
+      sources[id] << type
+    end
+    yield sources if block_given?
 
-    # 4. Document full-text match
-    doc_ids = MeetingDocument.search(query).pluck(:meeting_id)
-    doc_matches = doc_ids.any? ? where(id: doc_ids) : none
-
-    # Union all sources
-    combined_ids = (body_matches.pluck(:id) +
-                    topic_matches.pluck(:id) +
-                    doc_matches.pluck(:id) +
-                    (date_scope ? date_scope.pluck(:id) : [])
-                   ).uniq
-
-    where(id: combined_ids)
+    where(id: sources.keys)
       .includes(:committee, :meeting_documents, :meeting_summaries, agenda_items: :topics)
       .order(starts_at: :desc)
   end

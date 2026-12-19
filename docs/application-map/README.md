@@ -1,5 +1,10 @@
 # Application behavior map
 
+The [December 19 checks](meeting-records-and-search-2026-12-19.md)
+follow mixed packet pages into a recap, city listing failures into the jobs
+dashboard, residents from search to named votes and a personal API key from
+creation to revocation.
+
 The [December 15 meeting notices check](meeting-notices-2026-12-15.md)
 traces revised starts, cancellation and topic publication through discovery,
 the resident pages and the API. It includes local replay and release steps.

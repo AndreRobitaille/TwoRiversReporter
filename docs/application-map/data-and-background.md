@@ -60,6 +60,10 @@ Jobs can be queued/delayed, skipped, retried, or fail between these boundaries.
 
 ## BG-01 — Discover/update an event and preserve cancellation (P1)
 
+The [December 19 discovery check](meeting-records-and-search-2026-12-19.md)
+distinguishes a failed listing parse from unchanged rows, a calendar empty
+state and a normal date cutoff. Only the failure needs operator attention.
+
 - [Revised city notices](meeting-notices-2026-12-15.md) can move the same
   event within its Central day. A reviewed superseded notice retains its
   original event data. Discovery and the repair sweep skip that notice.
@@ -123,6 +127,11 @@ Jobs can be queued/delayed, skipped, retried, or fail between these boundaries.
   publication remain independent. See [budget checks](council-spend-reservations-2026-11-07.md).
 
 ## BG-02 — Enrich agenda/packet content, then supersede with minutes (P0)
+
+A [mixed packet check](meeting-records-and-search-2026-12-19.md)
+covers sparse pages with scans inside a readable PDF. Keep the physical
+page numbers and the original text. Attribute conflicting accounts to the
+staff memo, application and estimate and use the minutes for the outcome.
 
 If a historical agenda becomes readable after the minutes-based roll call was
 published, an administrator can review the new agenda against its retained PDF.

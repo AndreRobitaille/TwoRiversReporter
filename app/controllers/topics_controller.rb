@@ -5,7 +5,7 @@ class TopicsController < ApplicationController
   allow_unauthenticated_access
 
   def index
-    @search_query = params[:q].presence
+    @search_query = params[:q].strip.presence if params[:q].is_a?(String)
 
     if @search_query
       # Gated anonymous visitors search the public record only — name,
@@ -19,9 +19,9 @@ class TopicsController < ApplicationController
         Topic.publicly_visible.search_by_text(@search_query)
       end
 
-      search_scope = matches
-                       .includes(:published_topic_briefing)
-                       .order(Arel.sql("resident_impact_score DESC NULLS LAST"), last_activity_at: :desc, id: :desc)
+      search_scope = Topic.where(id: matches.reorder(nil).select(:id))
+        .includes(:published_topic_briefing, :topic_aliases)
+        .order(Topic.name_match_order(@search_query), :name, :id)
 
       # Gated anonymous visitors are pinned to page 1: the view caps them to
       # two cards regardless, but without this, `?page=2` would still hand
@@ -79,7 +79,7 @@ class TopicsController < ApplicationController
     end
 
     respond_to do |format|
-      format.html
+      format.html { load_meeting_matches if @search_query && @pagy.page == 1 }
       format.turbo_stream
     end
   end
@@ -135,6 +135,20 @@ class TopicsController < ApplicationController
   end
 
   private
+
+  def load_meeting_matches
+    matches = ResidentContent::MeetingSelection.search(@search_query) { |sources| @meeting_sources = sources }
+    # An item on the agenda is more helpful than a later passing mention.
+    direct = @meeting_sources.filter_map { |id, sources| id if sources.include?(:agenda_item) }
+    if direct.any?
+      matches = matches.reorder(Arel.sql("CASE WHEN meetings.id IN (?) THEN 0 ELSE 1 END", direct), starts_at: :desc, id: :desc)
+    end
+    # A fourth result means the full meeting search has more to offer.
+    records = matches.limit(4).preload(agenda_items: :topics).to_a
+    @matching_meetings = records.first(3)
+    @more_meetings = records.size > 3
+    @allowed_topic_ids = @search_results.first(2).map(&:id) if gated_for_visitor?
+  end
 
   def build_meeting_refs(topic_ids)
     return {} if topic_ids.blank?

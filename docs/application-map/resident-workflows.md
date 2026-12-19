@@ -122,6 +122,12 @@ rendered HTTP responses and did not exercise browser or production behavior.
 
 ## RES-03 — Search topics without revealing withheld reporting (P1)
 
+[December 19 search and voting checks](meeting-records-and-search-2026-12-19.md)
+also cover RES-05/06/07/11. Site search ranks topic names and aliases first.
+Up to three supporting meetings link to the canonical records and identify the
+source of the match. A matching agenda item precedes a passing document mention.
+Gated topic links stay within the same two visible results.
+
 - **Start / data:** a match by canonical name/alias/description; a separate match
   only in withheld briefing text; multiple pages and no-match query.
 - **Action:** enter topic query, submit, inspect cards, clear search, follow result.
@@ -190,6 +196,12 @@ rendered HTTP responses and did not exercise browser or production behavior.
   journey verifies both destinations; enriched historical/search variants remain separate.
 
 ## RES-06 — Understand a meeting and share its reporting (P1)
+
+Minutes recaps show recorded names grouped by vote. A unique item match
+keeps the roll call with the item. Multiple motions on one item retain
+separate labels. For an ambiguous or legacy section, use the substantive
+motion's own wording in Recorded votes. See the
+[meeting checks](meeting-records-and-search-2026-12-19.md).
 
 - **Start / data:** structured recap with distinct decisions, speakers and agenda
   details; variants agenda-only, transcript-only, minutes plus transcript,
@@ -1106,6 +1118,10 @@ rendered HTTP responses and did not exercise browser or production behavior.
   a placeholder response is not a completed research journey.
 
 ## RES-13 — Research resident content through the API (P1)
+
+The [personal key journey](meeting-records-and-search-2026-12-19.md)
+reads a distinct approved topic over HTTP before and after the owner revokes
+the credential in a browser. It also verifies the other owner's access.
 
 - **Start / data:** valid saved key from AUTH-13; approved topics/canonical meetings,
   narratives, sources, committees and civic officials with distinctive hidden internal fields.

@@ -1,0 +1,18 @@
+<% if motions.any? %>
+  <section class="meeting-article-section meeting-recorded-votes">
+    <div class="home-section-header">
+      <%= render "shared/atom_marker" %>
+      <h2 class="section-label">Recorded votes</h2>
+      <span class="section-line"></span>
+    </div>
+    <% motions.each do |motion| %>
+      <div class="meeting-item-card">
+        <% if motion.acting_committee %>
+          <p class="meeting-item-card-title"><%= motion.acting_committee.name %></p>
+        <% end %>
+        <h3 class="meeting-item-card-title"><%= motion.description %></h3>
+        <%= render "meetings/roll_call", motion: motion %>
+      </div>
+    <% end %>
+  </section>
+<% end %>

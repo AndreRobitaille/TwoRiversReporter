@@ -1,6 +1,38 @@
 module TopicsHelper
   include MeetingsHelper
 
+  def topic_search_source(topic, query)
+    term = Topic.normalize_name(query)
+    return "Topic name" if [ topic.name, topic.canonical_name ].any? { |name| name.to_s.downcase.include?(term) }
+
+    other_name = topic.topic_aliases.find { |entry| entry.name.include?(term) }
+    return "Also called #{other_name.name}" if other_name
+    return "Topic description" if topic.description.to_s.downcase.include?(term)
+
+    "Briefing headline"
+  end
+
+  def meeting_search_sources(sources)
+    return "Related meeting notice" if sources.empty?
+
+    labels = { body: "Meeting name", date: "Meeting date", topic: "Topic", agenda_item: "Agenda item",
+      "agenda_pdf" => "Agenda", "agenda_html" => "Agenda", "packet_pdf" => "Packet", "packet_html" => "Packet",
+      "minutes_pdf" => "Minutes", "minutes_html" => "Minutes", "alternate_minutes_pdf" => "Minutes", "transcript" => "Transcript" }
+    sources.map { |key| labels.fetch(key, "Meeting document") }.uniq.join(" · ")
+  end
+
+  def meeting_search_context(meeting, query, sources, allowed_topic_ids)
+    return [ nil, [] ] if meeting.cancelled? || sources.empty?
+
+    items = meeting.agenda_items.select(&:substantive?).sort_by { |item| [ item.order_index.to_i, item.id ] }
+    term = query.downcase
+    matching = items.select { |item| item.title.to_s.downcase.include?(term) }
+    topics = (matching.presence || items).flat_map(&:topics).uniq.select(&:approved?)
+    topics.select! { |topic| allowed_topic_ids.include?(topic.id) } if allowed_topic_ids
+    topics.sort_by! { |topic| [ topic.name.downcase.include?(term) ? 0 : 1, -topic.resident_impact_score.to_i, topic.name ] }
+    [ matching.first, topics.first(3) ]
+  end
+
   def topic_lifecycle_badge(status)
     css_class = case status
     when "active" then "badge--success"
