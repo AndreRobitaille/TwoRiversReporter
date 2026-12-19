@@ -40,8 +40,8 @@ class PromptRunTest < ActiveSupport::TestCase
   end
 
   test "polymorphic source association" do
-    meeting = meetings(:one) rescue nil
-    skip "No meeting fixture available" unless meeting
+    meeting = Meeting.create!(body_name: "Synthetic Council", starts_at: 1.day.ago,
+      detail_page_url: "https://example.test/recap")
 
     run = PromptRun.create!(
       prompt_template_key: "analyze_meeting_content",
@@ -51,7 +51,7 @@ class PromptRunTest < ActiveSupport::TestCase
       source: meeting
     )
 
-    assert_equal "Meeting", run.source_type
+    assert_equal "Meeting", run.reload.source_type
     assert_equal meeting.id, run.source_id
   end
 

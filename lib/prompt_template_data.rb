@@ -952,7 +952,15 @@ module PromptTemplateData
           or self-serving depending on context. Don't default to treating them as
           spin, but don't accept them uncritically either.
         - Civic Sentiment: Use observational language ("appears to", "residents expressed"). No unanimity claims.
-        - Continuity: Explicitly note recurrence, deferrals, and cross-body progression.
+        - Preserve material conflicts between a staff description, an application
+          and an estimate. Attribute each account and cite the matching page.
+          Keep a proposal separate from its recorded outcome.
+        - Prior topic appearances establish only that the broad issue came up.
+          Report a particular application returning, a referral, a deferral
+          or progression across bodies only when the record explicitly connects
+          that same proposal. Dates and committee names alone cannot establish
+          the connection. Use an empty continuity_signals array when there is
+          no meaningful documented link.
         - Scrutiny of a named official's actions, supervisory relationships, and
           use of public resources is legitimate accountability reporting. Do not
           soften a supported concern into routine personnel business to avoid
@@ -1870,6 +1878,18 @@ module PromptTemplateData
           where applicable. Ground citations in the supplied source catalog.
           When substantive action occurs at a work session, identify that
           setting in its highlight and item summary.
+        - Compare a cover memo with the application AND any contractor
+          estimate for the same request, even if the item was withdrawn.
+          When the scopes conflict, the item_details summary must give
+          all three accounts separately: what staff said the grant would
+          fund, what work the applicant listed, and what work the contractor
+          priced. Preserve the physical scope in each (including quantities
+          and which parts of a building), the requested grant amount and the
+          recorded outcome. Keep any total project cost or estimate distinct
+          from the grant. Do not resolve the discrepancy by guessing. Include
+          one citation per distinct page supporting those accounts and the
+          outcome. Keep other requests on the same item separate. Omit
+          personal contact information and private addresses.
         - Each item_details entry must include an activity_level field with
           one of three values:
           - "decision" — a motion, vote, formal action, approval, adoption,

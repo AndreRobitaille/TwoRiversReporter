@@ -9,7 +9,8 @@ module Documents
       return unless document.file.attached?
 
       publisher = PublishText.new(document)
-      if publisher.cached?("pdf_text_v1")
+      extractor = document.document_type == "packet_pdf" ? PacketOcr::VERSION : "pdf_text_v1"
+      if publisher.cached?(extractor) || publisher.cached?("ocr_v1")
         OcrJob.perform_later(document.id) if document.text_quality == "image_scan"
         return
       end
@@ -36,8 +37,12 @@ module Documents
           "image_scan"
         end
 
+        if extractor == PacketOcr::VERSION && quality != "image_scan"
+          raw_pages = PacketOcr.new(file.path).supplement(raw_pages)
+        end
+
         changed = publisher.call(raw_pages: raw_pages, page_count: page_count,
-          quality: quality, extractor_version: "pdf_text_v1")
+          quality: quality, extractor_version: extractor)
         return unless changed
 
         # Trigger OCR if needed
@@ -81,7 +86,11 @@ module Documents
         end
       end
     rescue StandardError => e
-      publisher&.mark!(text_quality: "broken", ocr_status: nil)
+      if document&.document_type == "packet_pdf" && document.extracted_text.present?
+        publisher&.mark!(ocr_status: "failed")
+      else
+        publisher&.mark!(text_quality: "broken", ocr_status: nil)
+      end
       Rails.logger.error("PDF Analysis failed for Document #{document_id}: #{e.message}")
     end
   end
