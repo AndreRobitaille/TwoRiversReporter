@@ -200,6 +200,9 @@
       </section>
     <% end %>
 
+    <% agenda_by_detail, motions_by_item, separate_votes = meeting_roll_calls(@meeting, @summary, items) %>
+    <%= render "meetings/recorded_votes", motions: separate_votes %>
+
     <%# === Public Input (grouped by topic) === %>
     <% public_inputs = meeting_public_input(gd) %>
     <section class="meeting-article-section">
@@ -231,8 +234,6 @@
     </section>
 
     <%# === Agenda Items === %>
-    <%# Build a lookup of motions by agenda_item_id for vote breakdowns %>
-    <% motions_by_item = @meeting.motions.includes(votes: :member).group_by(&:agenda_item_id) %>
     <% if items.any? %>
       <section class="meeting-article-section">
         <div class="home-section-header">
@@ -241,7 +242,7 @@
           <span class="section-line"></span>
         </div>
         <% items.each_with_index do |item, item_idx| %>
-          <% matched_agenda_item, item_motions = vote_motions_for_summary_item(@meeting, item, motions_by_item) %>
+          <% matched_agenda_item = agenda_by_detail[item] %>
           <div class="meeting-item-card" id="agenda-item-<%= item_idx %>">
             <div class="meeting-item-card-header">
               <div class="meeting-item-card-title"><%= item["agenda_item_title"] %></div>
@@ -264,35 +265,9 @@
 
             <%= render "meetings/citations", summary: @summary, entry: item %>
 
-            <%# Roll call votes — expandable %>
-            <% if item_motions.any? { |mot| mot.votes.any? } %>
-              <% item_motions.select { |mot| mot.votes.any? }.each do |motion| %>
-                <details class="meeting-vote-breakdown">
-                  <summary class="meeting-vote-toggle">
-                    <span>Roll call vote</span>
-                    <% yes_count = motion.votes.count { |v| v.value == "yes" } %>
-                    <% no_count = motion.votes.count { |v| v.value == "no" } %>
-                    <% absent_count = motion.votes.count { |v| v.value == "absent" } %>
-                    <span class="meeting-vote-tally">
-                      <span class="vote-yes"><%= yes_count %> yes</span>
-                      <% if no_count > 0 %><span class="vote-no"><%= no_count %> no</span><% end %>
-                      <% if absent_count > 0 %><span class="vote-absent"><%= absent_count %> absent</span><% end %>
-                    </span>
-                  </summary>
-                  <div class="meeting-vote-list">
-                    <% motion.votes.sort_by { |v| v.member&.name&.split&.last || "" }.each do |vote| %>
-                      <div class="meeting-vote-row">
-                        <% if vote.member %>
-                          <%= link_to vote.member.name, member_vote_profile_path(vote), class: "meeting-vote-member" %>
-                        <% else %>
-                          <span class="meeting-vote-member">Unknown</span>
-                        <% end %>
-                        <span class="meeting-vote-value meeting-vote-value--<%= vote.value %>"><%= vote.value %></span>
-                      </div>
-                    <% end %>
-                  </div>
-                </details>
-              <% end %>
+            <% item_motions = Array(motions_by_item[matched_agenda_item&.id]) %>
+            <% item_motions.each do |motion| %>
+              <%= render "meetings/roll_call", motion: motion, label: (motion.description if item_motions.many?) %>
             <% end %>
 
             <% if matched_agenda_item&.topics&.approved&.any? %>
@@ -343,6 +318,7 @@
           <%= markdown @summary.content %>
         </div>
       </section>
+      <%= render "meetings/recorded_votes", motions: meeting_roll_calls(@meeting, @summary, []).last %>
       <% end %>
     <% end %>
 

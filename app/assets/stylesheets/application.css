@@ -3379,6 +3379,13 @@ details[open] summary {
 
 /* --- Roll call vote breakdown (expandable inside agenda card) --- */
 
+.meeting-recorded-votes .meeting-item-card-title {
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .meeting-vote-breakdown {
   margin-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -3411,31 +3418,22 @@ details[open] summary {
   transform: rotate(90deg);
 }
 
-.meeting-vote-tally {
-  display: flex;
-  gap: var(--space-2);
-  font-family: var(--font-data);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.vote-yes { color: var(--color-forest); }
-.vote-no { color: var(--color-brick); }
-.vote-absent { color: var(--color-text-muted); }
-
 .meeting-vote-list {
   padding-bottom: var(--space-3);
 }
 
 .meeting-vote-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
   padding: var(--space-1) 0;
 }
 
 .meeting-vote-member {
+  display: inline-block;
+  max-width: 100%;
   font-family: var(--font-body);
   font-size: var(--font-size-sm);
   color: var(--color-text);

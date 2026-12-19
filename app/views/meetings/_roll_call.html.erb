@@ -1,0 +1,20 @@
+<%# locals: (motion:, label: nil) %>
+<% groups = motion.votes.group_by(&:value) %>
+<details class="meeting-vote-breakdown" open>
+  <summary class="meeting-vote-toggle"><%= label.presence || "Roll call vote" %></summary>
+  <div class="meeting-vote-list">
+    <% %w[yes no abstain recused absent].each do |value| %>
+      <% votes = groups[value] %>
+      <% next if votes.blank? %>
+      <div class="meeting-vote-row meeting-vote-row--<%= value %>">
+        <span class="meeting-vote-value meeting-vote-value--<%= value %>"><%= votes.size %> <%= value %></span>
+        <div>
+          <% names = votes.sort_by { |v| v.member.name.split.last }.map do |vote| %>
+            <% link_to vote.member.name, member_vote_profile_path(vote), class: "meeting-vote-member" %>
+          <% end %>
+          <%= safe_join(names, ", ") %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</details>

@@ -198,37 +198,24 @@ module MeetingsHelper
     substantive_agenda_items(meeting).flat_map { |item| item.topics.sort_by(&:id) }.uniq.select(&:approved?)
   end
 
-  def matched_agenda_item_for_summary_item(meeting, item)
-    summary_title = item["agenda_item_title"].to_s
-    return nil if summary_title.blank?
+  # Never attach a roll call to a similar-sounding proposal. An older
+  # section heading or an ambiguous title can leave the motion unassigned.
+  def meeting_roll_calls(meeting, summary, items)
+    agenda = substantive_agenda_items(meeting).index_by(&:id)
+    matches = Topics::ItemDetailsMatcher.new(agenda.values, items).build
+    by_detail = matches.invert.transform_values { |id| agenda.fetch(id) }
+    return [ by_detail, {}, [] ] unless summary.summary_type == "minutes_recap"
 
-    summary_words = normalized_words(summary_title)
-    return nil if summary_words.empty?
+    motions = meeting.motions.includes(:acting_committee, { agenda_item: :parent }, votes: :member)
+      .order(:id).select { |motion| motion.votes.any? }
+    matched, unmatched = motions.partition { |motion| matches.key?(motion.agenda_item_id) }
+    standalone = unmatched.select do |motion|
+      next true if motion.description.to_s.match?(/closed session/i)
+      next false if motion.agenda_item&.parent&.title.to_s.match?(PROCEDURAL_TITLE_PATTERN)
 
-    best_match = nil
-    best_score = 0.0
-
-    substantive_agenda_items(meeting).each do |agenda_item|
-      candidate_word_sets = [ agenda_item.title, agenda_item.display_context_title ].compact.map { |text| normalized_words(text) }.reject(&:empty?)
-      next if candidate_word_sets.empty?
-
-      score = candidate_word_sets.map { |candidate_words|
-        overlap = (summary_words & candidate_words).size
-        overlap.to_f / [ summary_words.size, candidate_words.size ].max
-      }.max || 0.0
-
-      if score > best_score
-        best_score = score
-        best_match = agenda_item
-      end
+      ResidentContent::OfficialProfile.substantive_description?(motion.description)
     end
-
-    best_score >= 0.4 ? best_match : nil
-  end
-
-  def vote_motions_for_summary_item(meeting, item, motions_by_item)
-    matched_agenda_item = matched_agenda_item_for_summary_item(meeting, item)
-    [ matched_agenda_item, matched_agenda_item ? (motions_by_item[matched_agenda_item.id] || []) : [] ]
+    [ by_detail, matched.group_by(&:agenda_item_id), standalone ]
   end
 
   private
@@ -251,10 +238,6 @@ module MeetingsHelper
 
     items = items.reject { |i| i.respond_to?(:structural?) ? i.structural? : i.respond_to?(:kind) && i.kind == "section" }
     items.reject { |i| i.title.to_s.match?(PROCEDURAL_TITLE_PATTERN) }
-  end
-
-  def normalized_words(text)
-    text.to_s.downcase.gsub(/[^a-z0-9\s]/, " ").split.uniq
   end
 
   def agenda_fallback_description(meeting, items)
