@@ -69,7 +69,7 @@ class ReconcileCampaignSourcesJobTest < ActiveJob::TestCase
     agent.define_singleton_method(:get) do |url|
       raise "Wrong discovery URL" unless url == Scrapers::DiscoverMeetingsJob::MEETINGS_URL
       assertions.assert_enqueued_with(job: ReconcileCampaignSourcesJob)
-      page = Nokogiri::HTML("<html><body><table class='views-table'><tbody></tbody></table></body></html>")
+      page = Nokogiri::HTML("<div class='view-id-calendar'><div class='view-empty'>No meetings found</div></div>")
       page.define_singleton_method(:link_with) { |*| nil }
       page
     end
