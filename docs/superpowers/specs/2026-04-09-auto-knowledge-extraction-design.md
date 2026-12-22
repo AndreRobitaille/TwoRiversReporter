@@ -42,8 +42,9 @@ The existing `active` boolean remains and controls retrieval eligibility indepen
 **Trigger:** Enqueued by `SummarizeMeetingJob` after summarization completes. Same pattern as other downstream jobs.
 
 **Inputs:**
-- `MeetingSummary.generation_data` — structured JSON (headline, highlights, public_input, item_details). Acts as a map of what was important.
-- `MeetingDocument.extracted_text` — raw minutes/transcript text, capped at 25K chars. Provides the deeper detail the summary trimmed.
+- Published `MeetingSummary.generation_data` orients the model. The headline can include outside reporting and is omitted. Supply the source meeting ID, body name and local date separately inside that JSON so a conflicting heading or reprinted action can be recognized.
+- `MeetingDocument.extracted_text` supplies up to 25,000 characters. When both minutes and a transcript are available, reserve a third of the space for discussion and share unused space. Excerpt lengthy minutes at the beginning and end, marking the gap. Use packet text as a fallback. Keep receipts for the documents used.
+- Approved meeting topic names help link each fact to the relevant subjects.
 - Existing relevant knowledge entries — retrieved via `RetrievalService` using the meeting's topics as query scope. Shown to the AI so it doesn't duplicate what's already known.
 
 **Prompt:** Uses `PromptTemplate` named `extract_knowledge`. The prompt provides:
@@ -58,17 +59,22 @@ The existing `active` boolean remains and controls retrieval eligibility indepen
    - Returning an empty array is the correct answer most of the time
    - Normal civic process (committee referrals, multi-reading ordinances, tabling for information) is not noteworthy
 
-**Response format:** JSON array of objects:
+The December 22, 2026 update requests a structured object containing an
+`entries` array. A valid empty result has zero entries. The reader still
+accepts legacy arrays and rejects unrelated response shapes.
+
 ```json
-[
-  {
-    "title": "John Smith owns Smith's Marina",
-    "body": "John Smith disclosed ownership of Smith's Marina on Washington Street during recusal from marina-related agenda items.",
-    "reasoning": "Smith stated 'I need to recuse myself as owner of Smith's Marina' during agenda item 7 discussion of marina dock permits.",
-    "confidence": 0.92,
-    "topic_names": ["Marina Dock Permits"]
-  }
-]
+{
+  "entries": [
+    {
+      "title": "John Smith owns Smith's Marina",
+      "body": "John Smith disclosed ownership of Smith's Marina on Washington Street during recusal from marina-related agenda items.",
+      "reasoning": "Smith stated 'I need to recuse myself as owner of Smith's Marina' during agenda item 7 discussion of marina dock permits.",
+      "confidence": 0.92,
+      "topic_names": ["Marina Dock Permits"]
+    }
+  ]
+}
 ```
 
 **Processing:**
@@ -80,7 +86,11 @@ The existing `active` boolean remains and controls retrieval eligibility indepen
    - Link to existing approved topics via `KnowledgeSourceTopic` by matching `topic_names` from the response against `Topic.approved`. No new topics are created — if a topic name doesn't match an existing approved topic, that link is silently skipped.
 4. Enqueue `AutoTriageKnowledgeJob` with 3-minute delay (batch all proposed entries from this meeting)
 
-**Idempotency:** The job reads existing KB entries as context, so re-running should not produce duplicates. As additional safety, the reasoning field naturally references the specific meeting content, making duplicates detectable.
+The job compares bodies after normalizing whitespace, within the response
+and against the meeting's available notes, including inactive copies.
+Inactive text stays out of prompts. A paraphrase can still be proposed and
+requires triage. The same local comparison applies to pattern bodies across
+meetings.
 
 ## Cross-Meeting Pattern Extraction
 
@@ -89,17 +99,18 @@ The existing `active` boolean remains and controls retrieval eligibility indepen
 **Schedule:** Weekly, Monday 3am (alongside existing `RefreshTopicDescriptionsJob` in `config/recurring.yml`). Also triggerable manually via admin or rake task.
 
 **Inputs:**
-- All approved `origin: "extracted"` knowledge entries (first-order facts from individual meetings)
-- All approved `origin: "manual"` knowledge entries (admin corrections/additions)
-- Recent topic briefing `generation_data` (last 90 days)
-- Topic metadata: appearance counts, lifecycle status, committees involved
+- Active, approved, available extracted and manual entries, with the original
+  meeting and date where present
+- Recent topic briefing headlines from the last 90 days for orientation
+- Topic names, appearance counts, impact scores and lifecycle status
 
-**Critically: does NOT read `origin: "pattern"` entries.** Patterns are always derived from first-order facts, never from other patterns. This prevents compounding.
+Only direct accounts enter the prompt. Comparison with stored pattern
+bodies happens locally after generation to avoid creating exact duplicates.
 
 **Prompt:** Uses `PromptTemplate` named `extract_knowledge_patterns`. Looks for:
 - **Behavioral patterns** — recurring recusals, consistent voting blocs, members who always speak on certain topics
 - **Escalation signals** — topics where public comment volume is increasing across meetings, same residents returning repeatedly
-- **Relationship inference** — shared business interests, disclosed conflicts of interest appearing across multiple meetings
+- **Disclosed connections** — documented interests that help explain events at more than one meeting. Do not infer private relationships or motives.
 - **Institutional stalling** — items that keep getting tabled without progress (distinct from normal multi-reading process)
 
 **Explicit prompt guidance on normal process:**
@@ -119,7 +130,12 @@ The existing `active` boolean remains and controls retrieval eligibility indepen
 
 **Trigger:** Enqueued 3 minutes after extraction jobs create proposed entries. Same delay pattern as topic auto-triage.
 
-**Inputs:** All `KnowledgeSource` entries with `status: "proposed"`.
+The job receives available extracted and pattern proposals. For each
+extracted proposal it receives the meeting ID and stated date to help
+distinguish a new event from a later account of one. A single
+comparison search uses their titles and linked topic names. The
+`decisions` array must have exactly one decision per proposal ID before
+any status changes. Recheck each proposal before applying its decision.
 
 **Prompt:** Uses `PromptTemplate` named `triage_knowledge`. For each entry, evaluates:
 - **Grounded?** Does the reasoning cite specific meeting content, or is it vague/speculative?
@@ -142,11 +158,14 @@ When `RetrievalService` formats knowledge entries for injection into summarizati
 
 | Origin | Label in prompt | AI instruction |
 |--------|----------------|----------------|
-| `manual` | `[ADMIN NOTE]` | Treat as authoritative background context |
-| `extracted` | `[DOCUMENT-DERIVED]` | Background context derived from meeting documents — reference as "based on meeting records" not as established fact |
-| `pattern` | `[PATTERN-DERIVED]` | System-identified pattern across meetings — treat as "the system has noticed..." not as confirmed fact |
+| `manual` | `[ADMIN NOTE]` | Preserve the source, date, uncertainty and limits on use of approved background. Keep the contributor private. |
+| `extracted` | `[DOCUMENT-DERIVED]` | Attribute the account to its speaker or record. Distinguish the claim from any finding. |
+| `pattern` | `[PATTERN-DERIVED]` | Qualify the interpretation. A date marked as inferred identifies when the pattern was identified. |
 
-Summarization prompts are updated to include handling instructions for each label type.
+An active verified manual note can be assigned directly to a meeting.
+It carries a linked meeting note label. A verified topic link supplies
+the same background to that meeting's digest and the rolling topic briefing.
+Keep later reports separate from meeting actions and vote evidence.
 
 ### Guardrail 2: Grounding requirement
 
@@ -154,15 +173,23 @@ The extraction prompt requires that every entry's `reasoning` field cite specifi
 
 ### Guardrail 3: No self-referential amplification
 
-The extraction prompt explicitly states: "Existing knowledge entries are shown so you don't duplicate them. Do not treat them as evidence for new entries. New entries must be grounded in the meeting content provided, not in existing knowledge entries."
+Existing knowledge helps identify duplicates. New facts require supporting
+meeting material. Preserve attributed accounts, including relevant
+disagreement with a city description. A repeated summary of one event
+cannot establish a pattern across meetings.
 
 ### Guardrail 4: Pattern entries don't compound on patterns
 
-`ExtractKnowledgePatternsJob` only reads `origin: "extracted"` and `origin: "manual"` entries. It never reads `origin: "pattern"` entries. Patterns are always one derivation step from source documents.
+`ExtractKnowledgePatternsJob` supplies extracted and manual entries as
+evidence. Existing pattern bodies stay out of the model's input.
 
 ### Guardrail 5: Hard cap on KB context in prompts
 
-The existing `max_chars: 6000` limit on topic retrieval and the `retrieve_context` limits remain unchanged. KB context is always a minority of any prompt. Meeting content dominates.
+Updated December 22, 2026 after a review of current retrieval. Topic digests
+and briefings allow ten items totaling at most 7,500 body characters,
+superseding the original five items and 6,000 characters. Verified assignments
+use the same budget. The meeting limit remains ten. Keep meeting content
+primary. See the [measurement and scope](../../application-map/knowledge-reruns-2026-12-22.md).
 
 ## Prompt Template Changes
 

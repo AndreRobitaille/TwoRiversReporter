@@ -26,12 +26,13 @@ class ExtractKnowledgePatternsJob < ApplicationJob
 
     return if response.blank?
 
-    parsed = parse_entries(response)
+    parsed = Knowledge::Response.entries(response)
     return if parsed.empty?
 
+    existing = KnowledgeSource.available.pattern_derived.pluck(:body).map { |body| body.to_s.squish }.to_set
     created_ids = []
     parsed.each do |entry|
-      next if entry["confidence"].to_f < CONFIDENCE_THRESHOLD
+      next if entry["confidence"] < CONFIDENCE_THRESHOLD || existing.include?(entry.fetch("body").squish)
 
       source = KnowledgeSource.create!(
         title: entry["title"].to_s.truncate(255),
@@ -57,8 +58,8 @@ class ExtractKnowledgePatternsJob < ApplicationJob
 
   def format_entries_for_prompt(entries)
     entries.includes(:topics).map do |entry|
-      topics = entry.topics.pluck(:name).join(", ")
-      "- #{entry.title}: #{entry.body} [Topics: #{topics}] [Origin: #{entry.origin}]"
+      topics = entry.topics.select(&:approved?).map(&:name).join(", ")
+      "- #{entry.title}: #{entry.body} [Topics: #{topics}] [Origin: #{entry.origin}] [Meeting: #{entry.meeting_id}] [Date: #{entry.stated_at}]"
     end.join("\n")
   end
 
@@ -85,15 +86,6 @@ class ExtractKnowledgePatternsJob < ApplicationJob
     topics.map do |t|
       "#{t.name}: #{t.appearances_count} appearances, impact #{t.resident_impact_score || 0}, lifecycle #{t.lifecycle_status}"
     end.join("\n")
-  end
-
-  def parse_entries(response)
-    parsed = JSON.parse(response)
-    entries = parsed.is_a?(Array) ? parsed : Array(parsed["entries"])
-    entries.select { |e| e.is_a?(Hash) && e["title"].present? }
-  rescue JSON::ParserError => e
-    Rails.logger.error("ExtractKnowledgePatternsJob: Failed to parse AI response: #{e.message}")
-    []
   end
 
   def link_topics(source, topic_names)

@@ -1,30 +1,37 @@
 namespace :topics do
-  desc "Backfill knowledge source topics using heuristic matching"
+  desc "Preview unlinked meeting knowledge. Use REVIEWED_LINKS=source_id:topic_id,... and APPLY=true for reviewed pairs"
   task backfill_knowledge_sources: :environment do
-    puts "Starting knowledge source topic backfill..."
-
-    Topic.find_each do |topic|
-      puts "Checking topic: #{topic.name}"
-
-      # Match sources by title or verification notes containing topic name
-      # This is a basic heuristic
-      query = "%#{topic.name}%"
-      matches = KnowledgeSource.where("title ILIKE ? OR verification_notes ILIKE ?", query, query)
-
-      matches.find_each do |source|
-        unless source.topics.exists?(topic.id)
-          puts "  -> Linking source: #{source.title}"
-          KnowledgeSourceTopic.create!(
-            knowledge_source: source,
-            topic: topic,
-            relevance_score: 0.5, # Default medium score
-            verified: false # Requires review
-          )
+    sources = KnowledgeSource.retrievable.extracted.joins(:meeting).merge(Meeting.not_cancelled)
+    topics = Topic.approved.joins(:agenda_items).merge(AgendaItem.substantive)
+    requested = ENV["REVIEWED_LINKS"].to_s.split(",").map(&:strip).uniq
+    if requested.empty?
+      puts "Review candidates against the meeting documents. No links will be written."
+      unlinked = sources.where.missing(:knowledge_source_topics)
+      choices = topics.where(agenda_items: { meeting_id: unlinked.select(:meeting_id) }).distinct
+        .order(:name).pluck("agenda_items.meeting_id", :id, :name).group_by(&:first)
+      unlinked.find_each do |source|
+        choices.fetch(source.meeting_id, []).each do |meeting_id, topic_id, name|
+          puts "#{source.id}:#{topic_id}  Meeting #{meeting_id}  #{source.title}  ->  #{name}"
         end
       end
+      next
     end
 
-    puts "Backfill complete."
+    apply = ENV["APPLY"] == "true"
+    pairs = KnowledgeSourceTopic.transaction do
+      requested.filter_map do |pair|
+        raise ArgumentError, "Expected source_id:topic_id" unless pair.match?(/\A\d+:\d+\z/)
+
+        source_id, topic_id = pair.split(":")
+        source = sources.lock("FOR UPDATE OF knowledge_sources").find(source_id)
+        topic = topics.where(agenda_items: { meeting_id: source.meeting_id }).find(topic_id)
+        next if source.knowledge_source_topics.exists?(topic: topic)
+
+        source.knowledge_source_topics.create!(topic: topic, verified: true, relevance_score: 1.0) if apply
+        pair
+      end
+    end
+    puts "#{apply ? 'Added' : 'Would add'} #{pairs.size} reviewed links #{pairs.join(', ')}"
   end
 
   desc "Generate descriptions for approved topics missing them"

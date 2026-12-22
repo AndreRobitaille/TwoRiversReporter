@@ -33,6 +33,68 @@ class Topics::GenerationEvidenceTest < ActiveJob::TestCase
     assert_equal original, @meeting.topic_summaries.sole.attributes
   end
 
+  test "a verified meeting note refreshes both topic stages before ingestion and indexing does not repeat them" do
+    embedder = Object.new
+    def embedder.embed(*) = [ 1.0, 0.0 ]
+    Ai::EmbeddingService.stub(:new, embedder) { @retrieval = RetrievalService.new }
+    meeting_contexts = []
+    @ai.define_singleton_method(:prepare_kb_context) { |entries| meeting_contexts << entries.join }
+    summarize(@meeting)
+    briefing
+    note = @meeting.knowledge_sources.create!(title: "Daily News", body: "A later report, pending signature.",
+      source_type: "note", active: true, stated_at: Date.current, verified_on: Date.current)
+    note.knowledge_source_topics.create!(topic: @topic, verified: true)
+
+    summarize(@meeting)
+    briefing
+    assert_equal 2, @summary_inputs.size
+    assert_equal 2, @briefing_inputs.size
+    assert_includes meeting_contexts.last, note.body
+    [ @summary_inputs.last, @briefing_inputs.last ].each do |context|
+      assert_includes context.fetch(:knowledgebase_context).sole, note.body
+      refute_includes context.fetch(:source_catalog).to_json, note.title
+    end
+    assert_empty note.knowledge_chunks
+    note.knowledge_chunks.create!(content: note.body, embedding: [ 1.0, 0.0 ])
+    @calls.clear
+    summarize(@meeting)
+    briefing
+    assert_equal [ :meeting_analysis ], @calls
+    assert_equal 1, meeting_contexts.last.scan(note.body).size
+
+    note.update!(body: "A corrected report.")
+    summarize(@meeting)
+    briefing
+    assert_includes @summary_inputs.last.fetch(:knowledgebase_context).sole, note.body
+    assert_includes @briefing_inputs.last.fetch(:knowledgebase_context).sole, note.body
+    note.update!(active: false)
+    summarize(@meeting)
+    briefing
+    assert_empty @summary_inputs.last.fetch(:knowledgebase_context)
+    assert_empty @briefing_inputs.last.fetch(:knowledgebase_context)
+    refute_includes meeting_contexts.last, note.title
+  end
+
+  test "a correction during meeting generation prevents publishing the older note" do
+    note = @meeting.knowledge_sources.create!(title: "Paper", body: "Pending agreement.",
+      source_type: "note", active: true, verified_on: Date.current)
+    @retrieval = RetrievalService.new
+    @ai.define_singleton_method(:prepare_kb_context) { |entries| entries.join }
+    calls = []
+    @ai.define_singleton_method(:analyze_meeting_content) do |_, context, *, **|
+      calls << context
+      note.update_columns(body: "Agreement signed.") if calls.one?
+      { headline: "Recorded discussion", item_details: [] }.to_json
+    end
+    summarize(@meeting)
+    assert_includes calls.sole, "Pending agreement."
+    assert_empty @meeting.meeting_summaries
+    assert_empty @meeting.topic_summaries
+    summarize(@meeting)
+    assert_includes calls.last, "Agreement signed."
+    assert @meeting.meeting_summaries.reload.sole.published?
+  end
+
   test "new meetings and added background retain valid history beyond the recent raw context cap" do
     summarize(@meeting)
     original = @meeting.topic_summaries.sole.attributes

@@ -42,6 +42,23 @@ class PromptTemplatesRakeTest < ActiveSupport::TestCase
     Rake::Task["prompt_templates:populate"].reenable
   end
 
+  test "both population tasks keep the same knowledge extraction and triage contracts" do
+    keys = %w[extract_knowledge extract_knowledge_patterns triage_knowledge]
+    templates = PromptTemplate.where(key: keys).order(:key)
+    capture_io { Rake::Task["prompt_templates:populate"].invoke }
+    original = templates.pluck(:key, :instructions, :system_role)
+    assert_equal 3, original.size
+    original.each do |key, instructions, _role|
+      fields = key == "triage_knowledge" ? %w[decisions knowledge_source_id action rationale] : %w[entries title body confidence reasoning topic_names]
+      fields.each { |field| assert_includes instructions, field }
+    end
+    templates.update_all(instructions: "Stale placeholder")
+    capture_io { Rake::Task["knowledge:populate_templates"].invoke }
+    assert_equal original, templates.pluck(:key, :instructions, :system_role)
+  ensure
+    Rake::Task["knowledge:populate_templates"].reenable
+  end
+
   test "validate exits nonzero when templates are missing" do
     PromptTemplate.where(key: "generated_image_brief").destroy_all
 

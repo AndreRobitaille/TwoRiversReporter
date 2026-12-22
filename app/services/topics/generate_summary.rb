@@ -13,7 +13,7 @@ module Topics
       return existing if existing&.generation_data.is_a?(Hash) && existing.generation_data["evidence_manifest"] == @evidence
       original = existing&.attributes&.slice("id", "updated_at")
 
-      chunks = @retrieval_service.retrieve_topic_context(topic: @topic, query_text: input.fetch(:query), limit: 5, max_chars: 6000)
+      chunks = @retrieval_service.retrieve_topic_context(topic: @topic, meeting: @meeting, query_text: input.fetch(:query))
       context = input.fetch(:context).merge(knowledgebase_context: @retrieval_service.format_topic_context(chunks))
       return unless evidence_current?
 

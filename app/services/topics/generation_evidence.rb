@@ -15,7 +15,7 @@ module Topics
       motions = motion_evidence(context)
       return unless motion_evidence_current?(topic.id, motions)
 
-      knowledge = knowledge_inputs(topic)
+      knowledge = knowledge_inputs(topic, meeting: kind == "topic_summary" ? meeting : nil)
       input = { policy_version: POLICY_VERSION, context: context.except(:knowledgebase_context), query: query,
         knowledge: knowledge, prompts: prompt_inputs(kind),
         committees: Committee.for_ai_context.pluck(:name, :committee_type, :description) }
@@ -107,15 +107,17 @@ module Topics
       end
     end
 
-    def self.knowledge_inputs(topic)
-      chunks = KnowledgeChunk.joins(:knowledge_source)
-        .where(knowledge_source_id: KnowledgeSourceTopic.where(topic_id: topic.id).select(:knowledge_source_id))
-        .merge(KnowledgeSource.retrievable)
-        .includes(:knowledge_source).order(:id).to_a
+    def self.knowledge_inputs(topic, meeting:)
+      notes, indexed = RetrievalService.topic_candidates(topic, meeting: meeting)
+      chunks = indexed.to_a
       sources = chunks.map(&:knowledge_source).uniq(&:id).sort_by(&:id)
       # Include each source body once, not once per chunk of a long document.
-      { sources: sources.map { |source| [ source.id, source.title, source.origin, source.stated_at, source.body ] },
+      rows = sources.map { |source| [ source.id, source.title, source.origin, source.stated_at, source.body ] }
+      rows.concat(notes.order(:id).pluck(:id, :title, :origin, :stated_at, :body, :meeting_id))
+      inputs = { sources: rows,
         chunks: chunks.map { |chunk| [ chunk.id, chunk.knowledge_source_id, chunk.content, chunk.embedding ] } }
+      inputs[:limits] = [ RetrievalService::TOPIC_LIMIT, RetrievalService::TOPIC_MAX_CHARS ] if rows.any?
+      inputs
     end
     private_class_method :knowledge_inputs
 

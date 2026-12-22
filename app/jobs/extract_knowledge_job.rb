@@ -11,26 +11,29 @@ class ExtractKnowledgeJob < ApplicationJob
     summary = meeting.meeting_summaries.published.order(updated_at: :desc).first
     return unless summary&.generation_data.present?
 
-    summary_json = summary.generation_data.to_json
-    raw_document = best_raw_document(meeting)
-    source_catalog = Knowledge::DocumentEvidence.capture(raw_document)
+    # The recap headline can carry a separately attributed, later report.
+    source_meeting = { id: meeting.id, body_name: meeting.body_name, date: meeting.starts_at&.to_date }
+    summary_json = summary.generation_data.except("headline").merge("source_meeting" => source_meeting).to_json
+    raw_text, documents = meeting_text(meeting)
+    source_catalog = documents.flat_map { |document| Knowledge::DocumentEvidence.capture(document) }
     return unless Knowledge::DocumentEvidence.current?(source_catalog)
 
-    raw_text = raw_document&.extracted_text.to_s.truncate(RAW_TEXT_LIMIT)
     ai_service = Ai::OpenAiService.new
     retrieval_service = RetrievalService.new
-    existing_kb = retrieve_existing_kb(meeting, retrieval_service)
+    topic_names = meeting.topics.approved.distinct.order(:name).pluck(:name)
+    existing_kb = retrieve_existing_kb(meeting, topic_names, retrieval_service)
 
     response = ai_service.extract_knowledge(
       summary_json: summary_json,
       raw_text: raw_text,
+      topic_names: topic_names,
       existing_kb: existing_kb,
       source: meeting
     )
 
     return if response.blank?
 
-    parsed = parse_entries(response).select { |entry| entry["confidence"].to_f >= CONFIDENCE_THRESHOLD }
+    parsed = Knowledge::Response.entries(response).select { |entry| entry["confidence"] >= CONFIDENCE_THRESHOLD }
     return if parsed.empty?
 
     # Acquire every topic we will reference with the consumed context, before
@@ -43,8 +46,13 @@ class ExtractKnowledgeJob < ApplicationJob
       next unless Knowledge::DocumentEvidence.current?(source_catalog)
       next unless topics.all? { |name, topic| Topic.find_by_name_or_alias(name, Topic.approved)&.id == topic&.id }
 
+      # Include retired copies even when an earlier summary was replaced.
+      # Compare locally so their text never goes back into the prompt.
+      existing = meeting.knowledge_sources.available.pluck(:body).map { |body| body.to_s.squish }.to_set
       created_ids = []
       parsed.each do |entry|
+        next if existing.include?(entry.fetch("body").squish)
+
         source = create_knowledge_source(entry, meeting, summary, source_catalog)
         link_topics(source, entry["topic_names"], topics)
         created_ids << source.id
@@ -59,32 +67,38 @@ class ExtractKnowledgeJob < ApplicationJob
 
   private
 
-  def best_raw_document(meeting)
-    meeting.meeting_documents.find_by(document_type: "minutes_pdf") ||
-      meeting.meeting_documents.find_by(document_type: "transcript") ||
-      meeting.meeting_documents.where("document_type LIKE ?", "%packet%").first
+  def meeting_text(meeting)
+    records = meeting.latest_documents("minutes_pdf", "transcript").select { |doc| doc.extracted_text.present? }
+    primary, transcript = records
+    primary ||= meeting.meeting_documents.where("document_type LIKE ?", "%packet%").first
+    return [ "", [] ] if primary&.extracted_text.blank?
+
+    return [ primary.extracted_text.truncate(RAW_TEXT_LIMIT), [ primary ] ] unless transcript
+
+    # Reserve a third for discussion. Shorter records leave their unused
+    # space for the other source. Keep final actions when cutting minutes.
+    minutes = primary.extracted_text
+    discussion = transcript.extracted_text
+    heading = "Meeting minutes\n"
+    divider = "\n\nRecording transcript\n"
+    budget = RAW_TEXT_LIMIT - heading.length - divider.length
+    minutes_limit = budget - [ discussion.length, budget / 3 ].min
+    if minutes.length > minutes_limit
+      ending = minutes.last(minutes_limit / 2)
+      minutes = minutes.truncate(minutes_limit, omission: "\n[Minutes excerpt omitted]\n#{ending}")
+    end
+    [ heading + minutes + divider + discussion.truncate(budget - minutes.length), records ]
   end
 
-  def retrieve_existing_kb(meeting, retrieval_service)
-    topic_names = meeting.topics.approved.distinct.pluck(:name)
+  def retrieve_existing_kb(meeting, topic_names, retrieval_service)
     return "No existing knowledge entries." if topic_names.empty?
 
-    query = topic_names.join(", ")
-    results = retrieval_service.retrieve_context(query, limit: 10)
+    results = retrieval_service.retrieve_context(topic_names.join(", "), meeting: meeting)
     formatted = retrieval_service.format_context(results)
     formatted.presence || "No existing knowledge entries."
   rescue => e
     Rails.logger.warn("Knowledge extraction KB retrieval failed for Meeting #{meeting.id}: #{e.message}")
     "No existing knowledge entries."
-  end
-
-  def parse_entries(response)
-    parsed = JSON.parse(response)
-    entries = parsed.is_a?(Array) ? parsed : Array(parsed["entries"])
-    entries.select { |e| e.is_a?(Hash) && e["title"].present? }
-  rescue JSON::ParserError => e
-    Rails.logger.error("ExtractKnowledgeJob: Failed to parse AI response: #{e.message}")
-    []
   end
 
   def create_knowledge_source(entry, meeting, summary, source_catalog)

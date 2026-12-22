@@ -16,10 +16,9 @@ class AutoTriageKnowledgeJob < ApplicationJob
     entries_payload = proposed.map { |entry| entry_payload(entry) }
     captured = entries_payload.index_by { |entry| entry.fetch(:id) }
 
-    # Retrieve existing approved KB for duplicate checking
-    existing_kb = retrieval_service.format_context(
-      retrieval_service.retrieve_context("civic knowledge Two Rivers", limit: 20)
-    )
+    # One comparison search per batch, using the subjects under review.
+    query = entries_payload.flat_map { |entry| [ entry[:title], *entry[:topic_names] ] }.uniq.join("\n").truncate(2000)
+    existing_kb = retrieval_service.format_context(retrieval_service.retrieve_context(query, limit: 20))
 
     response = ai_service.triage_knowledge(
       entries_json: entries_payload.to_json,
@@ -29,8 +28,7 @@ class AutoTriageKnowledgeJob < ApplicationJob
 
     return if response.blank?
 
-    parsed = JSON.parse(response)
-    decisions = Array(parsed["decisions"])
+    decisions = Knowledge::Response.decisions(response, captured.keys)
 
     decisions.each do |decision|
       entry = proposed.find { |e| e.id == decision["knowledge_source_id"] }
@@ -55,6 +53,7 @@ class AutoTriageKnowledgeJob < ApplicationJob
 
   def entry_payload(entry)
     { id: entry.id, title: entry.title, body: entry.body, reasoning: entry.reasoning,
+      meeting_id: entry.meeting_id, stated_at: entry.stated_at,
       confidence: entry.confidence, origin: entry.origin, topic_names: entry.topics.order(:name).pluck(:name) }
   end
 end

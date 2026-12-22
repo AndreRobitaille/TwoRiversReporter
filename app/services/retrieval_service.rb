@@ -1,103 +1,109 @@
 class RetrievalService
+  TOPIC_LIMIT = 10
+  TOPIC_MAX_CHARS = 7500
+  MEETING_LIMIT = 10
+
   def initialize
     @embedding_service = ::Ai::EmbeddingService.new
   end
 
-  def retrieve_context(query_text, limit: 10, candidate_scope: nil)
-    # Historical recap and topic work uses official meeting documents. The
-    # one-time authorization does not buy optional knowledge-base embeddings.
+  # Meeting assignments are explicit editorial context. Read the current note
+  # once, even before ingestion, and never match its old chunks to other meetings.
+  def retrieve_context(query_text, limit: MEETING_LIMIT, meeting: nil)
     return [] if query_text.blank? || CouncilHistory::Execution.meeting_id
 
-    query_embedding = @embedding_service.embed(query_text)
-
-    # Base scope: Active knowledge chunks
-    scope = KnowledgeChunk.joins(:knowledge_source)
-                        .merge(KnowledgeSource.retrievable)
-
-    # Apply candidate scope if provided (e.g. topic filter)
-    scope = scope.merge(candidate_scope) if candidate_scope
-
-    # In production with pgvector:
-    # scope.nearest_neighbors(:embedding, query_embedding, distance: "cosine").limit(limit)
-
-    # In dev with pure Ruby fallback:
-    all_chunks = scope.to_a
-    results = VectorService.nearest_neighbors(query_embedding, all_chunks, top_k: limit)
-
-    results
-  end
-
-  # Topic-aware retrieval with strict caps and determinism
-  def retrieve_topic_context(topic:, query_text:, limit: 5, max_chars: 6000)
-    # 0. Build topic-specific scope
-    # Only include chunks from knowledge sources linked to this topic
-    # Preload knowledge_source_topics for formatting later
-    topic_scope = KnowledgeChunk.joins(knowledge_source: :knowledge_source_topics)
-                                .where(knowledge_source_topics: { topic_id: topic.id })
-                                .includes(knowledge_source: :knowledge_source_topics)
-
-    # 1. Fetch candidates with topic filter
-    candidates = retrieve_context(query_text, limit: limit * 3, candidate_scope: topic_scope)
-
-    # 2. Apply caps (count and size)
-    final_results = []
-    current_chars = 0
-
-    candidates.each do |result|
-      chunk_size = result[:chunk].content.length
-
-      # Stop if we hit the count limit
-      break if final_results.size >= limit
-
-      # Stop if this chunk would exceed the char limit (unless we have nothing)
-      if current_chars + chunk_size > max_chars && final_results.any?
-        break
-      end
-
-      # Inject the topic we are retrieving for so we can look up link verification status
-      result[:topic] = topic
-
-      final_results << result
-      current_chars += chunk_size
+    sources = KnowledgeSource.retrievable
+    notes = []
+    if meeting
+      notes = note_results(self.class.meeting_notes(meeting, limit: limit))
+      sources = sources.where.not(id: sources.verified_meeting_notes.select(:id))
     end
 
-    final_results
+    chunks = KnowledgeChunk.where(knowledge_source_id: sources.select(:id)).includes(:knowledge_source)
+    notes + ranked(query_text, chunks, limit - notes.size)
+  rescue Faraday::Error, Net::OpenTimeout, Net::ReadTimeout => e
+    raise if notes.blank?
+
+    Rails.logger.warn("Background search failed for meeting #{meeting.id} (#{e.class}), retaining assigned notes")
+    notes
   end
 
-  # Helper to format retrieved chunks for the LLM prompt
+  def self.meeting_notes(meeting, limit: MEETING_LIMIT)
+    return KnowledgeSource.none if CouncilHistory::Execution.meeting_id
+
+    meeting.knowledge_sources.retrievable.verified_meeting_notes.newest_first.limit(limit)
+  end
+
+  # GenerationEvidence must see the same sources even if there is no index yet.
+  # A meeting digest has a narrower scope than the rolling topic briefing.
+  def self.topic_candidates(topic, meeting: nil)
+    sources = topic.knowledge_sources.retrievable
+    assigned = sources.verified_meeting_notes.where(knowledge_source_topics: { verified: true })
+    indexed = sources.where.not(id: assigned.select(:id))
+    assigned = assigned.where(meeting: meeting) if meeting
+    assigned = assigned.none if CouncilHistory::Execution.meeting_id
+    [ assigned, KnowledgeChunk.where(knowledge_source_id: indexed.select(:id)).includes(:knowledge_source).order(:id) ]
+  end
+
+  def retrieve_topic_context(topic:, query_text:, meeting: nil, limit: TOPIC_LIMIT, max_chars: TOPIC_MAX_CHARS)
+    return [] if query_text.blank? || CouncilHistory::Execution.meeting_id
+
+    assigned, chunks = self.class.topic_candidates(topic, meeting: meeting)
+    notes = note_results(assigned.newest_first.limit(limit))
+    remaining = max_chars - notes.sum { |result| result[:chunk].content.length }
+    matches = ranked(query_text, chunks, limit - notes.size, available_chars: remaining)
+    # Repeated inferences about the same events should not crowd out the
+    # underlying notes. Keep the search order within each group.
+    patterns, records = matches.partition { |result| result[:chunk].knowledge_source.origin == "pattern" }
+    (notes + records + patterns).each_with_object([]) do |result, selected|
+      break selected if selected.length >= limit
+
+      size = result[:chunk].content.length
+      next if size > max_chars
+
+      selected << result.merge(topic: topic)
+      max_chars -= size
+    end
+  end
+
   def format_context(results)
     return "No relevant background context found." if results.empty?
 
-    results.map do |result|
-      chunk = result[:chunk]
-      source = chunk.knowledge_source
-      label = origin_label(source)
-
-      <<~TEXT
-        #{label}
-        #{chunk.content}
-      TEXT
-    end.join("\n\n")
+    format_topic_context(results).join("\n\n")
   end
 
-  # Formatter for topic context with origin-based labeling
-  # Returns an Array of strings, not joined, for safer handling
   def format_topic_context(results)
-    return [] if results.empty?
-
     results.map do |result|
-      chunk = result[:chunk]
-      source = chunk.knowledge_source
-      label = origin_label(source)
-
-      <<~TEXT
-        #{label}
-        #{chunk.content}
-      TEXT
+      chunk = result.fetch(:chunk)
+      label = origin_label(chunk.knowledge_source)
+      label += " [Linked meeting note]" if result[:assigned]
+      "#{label}\n#{chunk.content}\n"
     end
   end
 
   private
+
+  def note_results(notes)
+    notes.map do |source|
+      { chunk: KnowledgeChunk.new(knowledge_source: source, content: source.body), assigned: true }
+    end
+  end
+
+  def ranked(query_text, scope, limit, available_chars: nil)
+    return [] if limit.zero?
+
+    # Some older ingestions indexed the same position twice. Keep separate
+    # sources (and unnumbered legacy chunks) distinct.
+    chunks = scope.order(:id).select { |chunk| chunk.embedding.present? }.uniq do |chunk|
+      chunk.chunk_index.nil? ? chunk.id : [ chunk.knowledge_source_id, chunk.chunk_index, chunk.content ]
+    end
+    return [] if chunks.empty?
+    if available_chars && chunks.size <= limit && chunks.sum { |chunk| chunk.content.length } <= available_chars
+      return chunks.map { |chunk| { chunk: chunk } }
+    end
+
+    VectorService.nearest_neighbors(@embedding_service.embed(query_text), chunks, top_k: available_chars ? chunks.size : limit)
+  end
 
   def origin_label(source)
     date_suffix = source.stated_at ? " (#{source.stated_at})" : ""
@@ -107,6 +113,7 @@ class RetrievalService
     when "extracted"
       "[DOCUMENT-DERIVED: #{source.title}#{date_suffix}]"
     when "pattern"
+      date_suffix = " (inferred #{source.created_at.to_date})" if source.stated_at.nil? && source.created_at
       "[PATTERN-DERIVED: #{source.title}#{date_suffix}]"
     else
       "[#{source.title}#{date_suffix}]"
