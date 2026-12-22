@@ -227,6 +227,9 @@ assertions below are candidate acceptance criteria based on the user's brief.
   Additional consumed raw documents also have server-owned receipts; the
   [document-dependency HTTP checks](knowledge-source-dependencies-2026-11-07.md)
   cover retained evidence and rejected provenance edits after withdrawal.
+  Verified meeting assignments use the existing database relationships.
+  The operator task previews possible links for unlinked extracted notes and
+  writes only explicitly reviewed pairs. See [retrieval scope and replay checks](knowledge-reruns-2026-12-22.md).
 - **Failure variants:** invalid source/status, missing file/title, failed extraction/
   embedding, stale chunks after edit, unapproved context affecting reporting.
 - **Observed:** [KnowledgeSourcesController](../../app/controllers/admin/knowledge_sources_controller.rb),
@@ -240,6 +243,10 @@ assertions below are candidate acceptance criteria based on the user's brief.
 - **Action:** Knowledge Search → query; optionally choose Ask AI when context exists.
 - **Required state / visible outcome:** source-identifiable chunk/document results;
   AI answer is distinguishable from retrieved evidence and cites supplied numbered context.
+  The [numbered knowledge context](knowledge-reruns-2026-12-22.md)
+  uses the same origin and date labels as meeting retrieval. An undated
+  pattern shows when it was inferred. Inactive sources stay out of both
+  search results and the context supplied for answers.
 - **Next:** follow source/meeting links and verify claims; ordinary search and
   optional answer have different costs/dependencies.
 - **Failure variants:** embedding/provider outage, no chunks, unsupported answer,

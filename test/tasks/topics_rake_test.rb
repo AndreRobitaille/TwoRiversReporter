@@ -17,6 +17,42 @@ class TopicsRakeTest < ActiveSupport::TestCase
     Rake::Task["topics:split_broad_topic"].reenable
   end
 
+  test "knowledge backfill previews eligible same-meeting topics and applies only reviewed links once" do
+    meeting = Meeting.create!(body_name: "Council", starts_at: 1.day.ago, detail_page_url: "https://example.test/bridge")
+    topic = Topic.create!(name: "River crossing", status: "approved")
+    blocked = Topic.create!(name: "Bridge funding", status: "blocked")
+    unrelated = Topic.create!(name: "Other business", status: "approved")
+    meeting.agenda_items.create!(title: "River crossing", order_index: 1).topics << [ topic, blocked ]
+    source = meeting.knowledge_sources.create!(title: "Bridge funding and river crossing", active: true, source_type: "note",
+      origin: "extracted", body: "County maintenance.", reasoning: "Minutes", verification_notes: "Private editor")
+    task = Rake::Task["topics:backfill_knowledge_sources"]
+    previous = ENV.values_at("REVIEWED_LINKS", "APPLY")
+    run = lambda do |pairs, apply|
+      task.reenable
+      ENV["REVIEWED_LINKS"], ENV["APPLY"] = pairs, apply
+      capture_io { task.invoke }.first
+    end
+    pair = "#{source.id}:#{topic.id}"
+    assert_no_difference "KnowledgeSourceTopic.count" do
+      output = run.call(nil, nil)
+      assert_includes output, pair
+      refute_includes output, "#{source.id}:#{blocked.id}"
+      refute_includes output, source.verification_notes
+      run.call(pair, nil)
+      [ blocked, unrelated ].each do |other|
+        assert_raises(ActiveRecord::RecordNotFound) { run.call("#{pair},#{source.id}:#{other.id}", "true") }
+      end
+    end
+    2.times { run.call(pair, "true") }
+    link = source.knowledge_source_topics.sole
+    assert_equal topic, link.topic
+    assert link.verified?
+    source.update!(evidence_withdrawn_at: Time.current)
+    assert_raises(ActiveRecord::RecordNotFound) { run.call(pair, "true") }
+  ensure
+    ENV["REVIEWED_LINKS"], ENV["APPLY"] = previous
+  end
+
   test "seed_category_blocklist adds category names to blocklist" do
     TopicBlocklist.where(name: "zoning").destroy_all
     TopicBlocklist.where(name: "infrastructure").destroy_all

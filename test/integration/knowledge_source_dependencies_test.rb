@@ -239,6 +239,39 @@ class KnowledgeSourceDependenciesTest < ActionDispatch::IntegrationTest
     assert_equal [ @summary.id ], @knowledge.map(&:source_summary_id).uniq
   end
 
+  test "minutes and the discussion behind them share the input budget and both protect the proposal" do
+    transcript = @meeting.meeting_documents.create!(document_type: "transcript", source_url: "https://example.test/video",
+      extracted_text: "The shop owner described the cost of moving the entrance. " + ("filler " * 4_000) + "End of recording")
+    extract_knowledge
+    raw = @inputs.sole.fetch(:raw_text)
+    assert_includes raw, "Meeting minutes\n#{@raw_text}"
+    assert_includes raw, "Recording transcript\nThe shop owner described the cost"
+    assert_operator raw.length, :<=, 25_000
+    refute_includes raw, "End of recording"
+    assert_equal [ @raw_document.id, transcript.id ], @knowledge.first.source_catalog.pluck("document_id")
+    assert @knowledge.all?(&:available?)
+
+    without_summary_providers { transcript.update!(extracted_text: "The owner described the cost for a different site.") }
+    assert @knowledge.all? { |note| !note.reload.available? }
+    assert_predicate @summary.reload, :published?
+  end
+
+  test "lengthy minutes leave room for testimony and keep the final action" do
+    text = "#{RAW_CLAIM} " + ("Detailed minutes. " * 1_000) + LAST_CLAIM
+    download_raw_source(text)
+    publish_raw_text(text, version: "lengthy_minutes")
+    transcript = @meeting.meeting_documents.create!(document_type: "transcript", source_url: "https://example.test/video",
+      extracted_text: ("Discussion. " * 640) + "Only respondents to the survey were counted. " + ("Later debate. " * 2_000))
+    extract_knowledge
+    raw = @inputs.sole.fetch(:raw_text)
+    assert_includes raw, "Only respondents to the survey were counted."
+    assert_includes raw, RAW_CLAIM
+    assert_includes raw, LAST_CLAIM
+    assert_includes raw, "[Minutes excerpt omitted]"
+    assert_operator raw.length, :<=, 25_000
+    assert_equal [ @raw_document.id, transcript.id ], @knowledge.first.source_catalog.pluck("document_id")
+  end
+
   test "unpublished text cannot borrow the retained extraction identity" do
     extract_knowledge
     retained_text = @raw_document.current_text_version

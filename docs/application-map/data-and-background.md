@@ -348,6 +348,17 @@ See [raw-source dependency checks](knowledge-source-dependencies-2026-11-07.md).
 Other retrieval/participant inputs, stored patterns and generated
 knowledge-dependent projections remain separate work.
 
+December 22 knowledge update for BG-02, BG-03 and BG-04. Verified manual notes
+linked to a meeting reach its recap directly and, with verified topic links,
+reach that meeting's digests and the rolling briefings. Each stays separate
+from evidence of a recorded vote. Topic retrieval now allows ten items and
+7,500 body characters. Knowledge extraction uses both discussion and minutes
+when available, retains receipts for the documents used and excludes the
+recap headline. It checks for exact repeated text locally. Inactive accounts
+stay out of retrieval and pattern inputs. The standard prompt refresh
+preserves the extraction, pattern and review contracts.
+See [rerun and retrieval checks](knowledge-reruns-2026-12-22.md).
+
 Fact publication now withdraws stored briefings with invalid motion receipts even
 when the source document is unchanged. Fact projection, automated audit and image
 invalidation share one transaction; valid motion context survives a compatible
@@ -365,8 +376,8 @@ as a public source, preserve actual speaker/document attribution and uncertainty
 and supersede an older leave status when later evidence changes it. The existing
 story field permits multiple short paragraphs when an approved manual note
 explicitly requests a connected account; other topics retain the concise default.
-All five background notes fit the existing five-chunk, 6,000-character retrieval
-limits; a signed opinion column is distinguished from independent reporting.
+All five background notes fit the October five-chunk, 6,000-character retrieval
+limits. A signed opinion column is distinguished from independent reporting.
 Explicit publication limits apply to both meeting summaries and the rolling
 briefing; private verification notes do not enter retrieved knowledge context.
 Story analysis may assess retaliation or self-interest when concrete evidence

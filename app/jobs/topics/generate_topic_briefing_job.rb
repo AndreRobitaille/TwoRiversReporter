@@ -91,7 +91,7 @@ module Topics
     end
 
     def retrieve_knowledge(topic, retrieval_service)
-      chunks = retrieval_service.retrieve_topic_context(topic: topic, query_text: briefing_query(topic), limit: 5, max_chars: 6000)
+      chunks = retrieval_service.retrieve_topic_context(topic: topic, query_text: briefing_query(topic))
       retrieval_service.format_topic_context(chunks)
     end
 

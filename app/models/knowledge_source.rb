@@ -23,6 +23,10 @@ class KnowledgeSource < ApplicationRecord
   scope :manual, -> { where(origin: "manual") }
   scope :available, -> { where(evidence_withdrawn_at: nil) }
   scope :retrievable, -> { available.approved.where(active: true) }
+  scope :verified_meeting_notes, -> {
+    manual.where(source_type: "note").where.not(meeting_id: nil).where.not(verified_on: nil).where.not(body: [ nil, "" ])
+  }
+  scope :newest_first, -> { order(arel_table[:stated_at].desc.nulls_last, id: :desc) }
 
   after_save :ingest_later, if: -> { saved_change_to_body? || attachment_changes["file"].present? }
 

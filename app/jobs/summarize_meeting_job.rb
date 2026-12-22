@@ -69,16 +69,24 @@ class SummarizeMeetingJob < ApplicationJob
       recovery_expected: recovery.summary_version)
   end
 
-  def generate_agenda_preview_summary(meeting, agenda_doc, ai_service, retrieval_service, recovery_expected: nil)
-    query = build_retrieval_query(meeting)
-    retrieved_chunks = begin
-      retrieval_service.retrieve_context(query)
+  def meeting_background(meeting, ai_service, retrieval_service)
+    results = begin
+      retrieval_service.retrieve_context(build_retrieval_query(meeting), meeting: meeting)
     rescue => e
       Rails.logger.warn("Context retrieval failed for Meeting #{meeting.id}: #{e.message}")
       []
     end
-    formatted_context = retrieval_service.format_context(retrieved_chunks).split("\n\n")
-    kb_context = ai_service.prepare_kb_context(formatted_context)
+    @assigned_notes = results.filter_map { |result| result[:chunk].knowledge_source if result[:assigned] }
+    ai_service.prepare_kb_context(retrieval_service.format_context(results).split("\n\n"))
+  end
+
+  def assigned_notes_current?(meeting)
+    fields = %i[id title stated_at body]
+    @assigned_notes.pluck(*fields) == RetrievalService.meeting_notes(meeting).pluck(*fields)
+  end
+
+  def generate_agenda_preview_summary(meeting, agenda_doc, ai_service, retrieval_service, recovery_expected: nil)
+    kb_context = meeting_background(meeting, ai_service, retrieval_service)
 
     topic_context = Topics::AgendaBriefingContext.new(agenda_doc.extracted_text)
     combined_context = [ topic_context.text, kb_context ].reject(&:blank?).join("\n\n")
@@ -101,15 +109,7 @@ class SummarizeMeetingJob < ApplicationJob
   end
 
   def generate_meeting_summary(meeting, ai_service, retrieval_service)
-    query = build_retrieval_query(meeting)
-    retrieved_chunks = begin
-      retrieval_service.retrieve_context(query)
-    rescue => e
-      Rails.logger.warn("Context retrieval failed for Meeting #{meeting.id}: #{e.message}")
-      []
-    end
-    formatted_context = retrieval_service.format_context(retrieved_chunks).split("\n\n")
-    kb_context = ai_service.prepare_kb_context(formatted_context)
+    kb_context = meeting_background(meeting, ai_service, retrieval_service)
 
     minutes_doc = minutes_document_for(meeting)
     transcript_doc = meeting.latest_document("transcript")
@@ -156,6 +156,7 @@ class SummarizeMeetingJob < ApplicationJob
       participant_context: participant_context_for(motion_context.meeting), motion_context: motion_context.text)
     Meetings::SummaryPublication.publish(meeting: meeting, summary_type: summary_type, expected: expected,
       sources: catalog.sources, topic_context: topic_context, motion_context: motion_context) do
+      next unless assigned_notes_current?(meeting)
       next if recovery_expected && !Meetings::AgendaPreviewRecovery.publishable?(Meeting.find(meeting.id), documents.first)
 
       save_summary(meeting, summary_type, json_str, source_catalog: catalog.sources,

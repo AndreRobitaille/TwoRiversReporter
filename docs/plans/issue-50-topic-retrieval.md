@@ -6,6 +6,9 @@ Make knowledgebase retrieval topic-centric, deterministic, and explicitly capped
 ## Status
 Complete. All acceptance criteria met, including strict topic-only retrieval and dual provenance labels.
 
+The February decisions below are historical. The [December 22 retrieval review](../application-map/knowledge-reruns-2026-12-22.md)
+updates the caps, verified meeting assignments and operator backfill behavior.
+
 ## References
 - `docs/DEVELOPMENT_PLAN.md`
 - `docs/topics/TOPIC_GOVERNANCE.md`

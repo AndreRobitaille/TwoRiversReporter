@@ -830,62 +830,14 @@ module Ai
       end.join("\n\n")
     end
 
-    def extract_knowledge(summary_json:, raw_text:, existing_kb:, source: nil)
-      template = PromptTemplate.find_by!(key: "extract_knowledge")
-      system_role = template.system_role
-      placeholders = { summary_json: summary_json.to_s, raw_text: raw_text.to_s.truncate(25_000), existing_kb: existing_kb.to_s }
-      prompt = template.interpolate(**placeholders)
-      model = self.class.model_for_tier(template.model_tier)
-
-      messages = [
-        (system_role.present? ? { role: "system", content: system_role } : nil),
-        { role: "user", content: prompt }
-      ].compact
-
-      content, duration_ms = call_api(model: model, messages: messages, temperature: 0.1, response_format: { type: "json_object" })
-
-      record_prompt_run(
-        template_key: "extract_knowledge",
-        messages: messages,
-        response_content: content,
-        model: model,
-        response_format: "json_object",
-        temperature: 0.1,
-        duration_ms: duration_ms,
-        source: source,
-        placeholder_values: placeholders.transform_keys(&:to_s)
-      )
-
-      content
+    def extract_knowledge(summary_json:, raw_text:, existing_kb:, topic_names: [], source: nil)
+      knowledge_request("extract_knowledge", source, "entries",
+        summary_json: summary_json.to_s, raw_text: raw_text.to_s.truncate(25_000),
+        topic_names: topic_names.to_json, existing_kb: existing_kb.to_s)
     end
 
     def triage_knowledge(entries_json:, existing_kb:, source: nil)
-      template = PromptTemplate.find_by!(key: "triage_knowledge")
-      system_role = template.system_role
-      placeholders = { entries_json: entries_json.to_s, existing_kb: existing_kb.to_s }
-      prompt = template.interpolate(**placeholders)
-      model = self.class.model_for_tier(template.model_tier)
-
-      messages = [
-        (system_role.present? ? { role: "system", content: system_role } : nil),
-        { role: "user", content: prompt }
-      ].compact
-
-      content, duration_ms = call_api(model: model, messages: messages, temperature: 0.1, response_format: { type: "json_object" })
-
-      record_prompt_run(
-        template_key: "triage_knowledge",
-        messages: messages,
-        response_content: content,
-        model: model,
-        response_format: "json_object",
-        temperature: 0.1,
-        duration_ms: duration_ms,
-        source: source,
-        placeholder_values: placeholders.transform_keys(&:to_s)
-      )
-
-      content
+      knowledge_request("triage_knowledge", source, "decisions", entries_json: entries_json.to_s, existing_kb: existing_kb.to_s)
     end
 
     def answer_question(query, numbered_context, source: nil)
@@ -916,32 +868,8 @@ module Ai
     end
 
     def extract_knowledge_patterns(knowledge_entries:, recent_summaries:, topic_metadata:, source: nil)
-      template = PromptTemplate.find_by!(key: "extract_knowledge_patterns")
-      system_role = template.system_role
-      placeholders = { knowledge_entries: knowledge_entries.to_s, recent_summaries: recent_summaries.to_s.truncate(50_000), topic_metadata: topic_metadata.to_s }
-      prompt = template.interpolate(**placeholders)
-      model = self.class.model_for_tier(template.model_tier)
-
-      messages = [
-        (system_role.present? ? { role: "system", content: system_role } : nil),
-        { role: "user", content: prompt }
-      ].compact
-
-      content, duration_ms = call_api(model: model, messages: messages, temperature: 0.1, response_format: { type: "json_object" })
-
-      record_prompt_run(
-        template_key: "extract_knowledge_patterns",
-        messages: messages,
-        response_content: content,
-        model: model,
-        response_format: "json_object",
-        temperature: 0.1,
-        duration_ms: duration_ms,
-        source: source,
-        placeholder_values: placeholders.transform_keys(&:to_s)
-      )
-
-      content
+      knowledge_request("extract_knowledge_patterns", source, "entries", knowledge_entries: knowledge_entries.to_s,
+        recent_summaries: recent_summaries.to_s.truncate(50_000), topic_metadata: topic_metadata.to_s)
     end
 
     def prepare_kb_context(chunks)
@@ -949,15 +877,16 @@ module Ai
       <<~CONTEXT
         <context_handling>
         ### Relevant Context (Background Knowledge)
-        The following information comes from the city knowledgebase.
-        Use it to identify glossed-over details, but distinguish it from document content.
+        The site's reporting notes can explain what city materials leave out.
+        Keep them separate from evidence of what happened at this meeting.
+        - [ADMIN NOTE] supplies approved background. Preserve any limits on use.
+        - [DOCUMENT-DERIVED] summarizes a meeting record. Attribute claims to their speakers.
+        - [PATTERN-DERIVED] offers an interpretation across meetings. Qualify it.
 
-        **Trust levels:**
-        - [ADMIN NOTE]: Authoritative background context from site administrators.
-        - [DOCUMENT-DERIVED]: Background context extracted from meeting documents. Reference as "based on meeting records" — do not state as established fact.
-        - [PATTERN-DERIVED]: System-identified pattern across meetings. Reference as "the system has noticed..." — do not state as confirmed fact.
-
-        **Dates in labels:** Entries include a date in parentheses (e.g., "(2026-04-06)") indicating when the fact was stated. Older facts may be outdated — qualify with "as of [date]" when referencing time-sensitive information like counts, dollar figures, or who holds a position.
+        A label dates the original account. An inferred date marks when a pattern
+        was identified. A note may cover several dates. Use the dates and sources
+        in its text for each event. Keep later developments out of earlier votes
+        and use the latest supported information for current status.
 
         #{chunks.is_a?(Array) ? chunks.join("\n\n") : chunks}
         </context_handling>
@@ -967,6 +896,22 @@ module Ai
     class EmptyResponseError < StandardError; end
 
     private
+
+    def knowledge_request(key, source, collection, **placeholders)
+      template = PromptTemplate.find_by!(key: key)
+      model = self.class.model_for_tier(template.model_tier)
+      messages = [
+        (template.system_role.present? ? { role: "system", content: template.system_role } : nil),
+        { role: "user", content: template.interpolate(**placeholders) }
+      ].compact
+      content, duration_ms = call_api(model: model, messages: messages, temperature: 0.1,
+        response_format: Knowledge::Response.format(collection))
+
+      record_prompt_run(template_key: key, messages: messages, response_content: content, model: model,
+        response_format: "json_schema", temperature: 0.1, duration_ms: duration_ms,
+        source: source, placeholder_values: placeholders.transform_keys(&:to_s))
+      content
+    end
 
     def meeting_agenda_context(source)
       return "[]" unless source.is_a?(Meeting)
